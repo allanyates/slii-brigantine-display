@@ -11,7 +11,7 @@
 #include "clock.h"
 #include "google.h"
 #include "wifiStore.h"
-#include "otaPush.h"
+#include <brignet_ota.h>
 
 #define WIFI_NVS_NAMESPACE  "SLII-WiFi"
 #define WIFI_NVS_KEY        "saved"
@@ -443,12 +443,12 @@ void wifi_connect(void) {
   // WL_CONNECTED can be stale: if the Clock Master restarts, a slave may not notice.
   // Ping it (the gateway) each pass and leave the network if it stops answering.
   if (clockMode == CLOCK_MASTER) {
-    ota_confirm_image();
+    brigota::confirm();
   }
-  else if ((WiFi.status() == WL_CONNECTED) && !ota_receiving()) {
+  else if ((WiFi.status() == WL_CONNECTED) && !brigota::receiving()) {
     if (Ping.ping(WiFi.gatewayIP(), 1)) {
       linkFailures = 0;
-      ota_confirm_image();
+      brigota::confirm();
     }
     else if (++linkFailures >= WIFI_LINK_CHECK_FAILURES) {
       message_log(WARN, "Clock Master not responding, rejoining WiFi");

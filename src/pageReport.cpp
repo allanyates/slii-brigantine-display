@@ -82,7 +82,8 @@ void report_duration(const uint32_t seconds, char *text, const size_t size) {
 
 
 static void report_page(const bool newPage, const char *title, const char *testLabel,
-                        void (*request)(void), void (*build)(void), void (*button)(void) = NULL) {
+                        void (*request)(void), void (*build)(void), void (*button)(void) = NULL,
+                        void (*second)(void) = NULL, const char *secondLabel = "Up") {
 
   bool redraw = newPage;
 
@@ -101,7 +102,7 @@ static void report_page(const bool newPage, const char *title, const char *testL
     display_draw_header(title);
     display_draw_button_menu_inactive();
     display_draw_button(testLabel, REPORT_TEST_X, DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
-    display_draw_button("Up",      REPORT_UP_X,   DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
+    display_draw_button(secondLabel, REPORT_UP_X,   DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
     display_draw_button("Down",    REPORT_DOWN_X, DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
     request();                                       // Fresh results each visit
   }
@@ -119,6 +120,10 @@ static void report_page(const bool newPage, const char *title, const char *testL
 
   if (command == REPORT_TEST) {
     (button ? button : request)();
+    reportTop = 0;
+  }
+  else if ((command == REPORT_UP) && second) {
+    second();
     reportTop = 0;
   }
   else if (command == REPORT_UP) {
@@ -160,9 +165,11 @@ void display_page_victron(const bool newPage) {
 
 void display_page_update(const bool newPage) {
   // A slave shows progress here; opening it must never start a transfer
-  report_page(newPage, "Firmware Update", "Push",
-              (clockMode == CLOCK_MASTER) ? ota_check_request : +[]() {}, ota_report,
-              (clockMode == CLOCK_MASTER) ? ota_push_request  : +[]() {});
+  bool master = (clockMode == CLOCK_MASTER);
+  report_page(newPage, "Firmware Update", master ? "Slaves" : "-",
+              master ? ota_check_request : +[]() {}, ota_report,
+              master ? ota_push_request  : +[]() {},
+              master ? ota_fire_request  : +[]() {}, master ? "Fire" : "-");
 }
 
 

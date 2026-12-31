@@ -426,7 +426,7 @@ bool peplink_request_token(void) {
 
 /*
 
-C:\Users\ayates>curl -k -b cookies.txt -H "Content-Type: application/json" -X POST -d "{\"action\":\"add\",\"name\":\"clock\",\"scope\":\"api.read-only\"}"  https://192.168.50.1/api/auth.client
+C:\>curl -k -b cookies.txt -H "Content-Type: application/json" -X POST -d "{\"action\":\"add\",\"name\":\"clock\",\"scope\":\"api.read-only\"}"  https://192.168.50.1/api/auth.client
 {
   "stat": "ok",
   "response": {
@@ -472,7 +472,7 @@ curl -k -H "Content-Type: application/json" -X POST -d "{\"clientId\":\"xxx\",\"
 curl -k -H "Content-Type: application/json" -X GET https://192.168.50.1/api/status.wan.connection?accessToken=xxx
 
 
-C:\Users\ayates>curl -k -H "Content-Type: application/json" -X GET https://192.168.50.1/api/status.wan.connection?accessToken=xxx
+C:\>curl -k -H "Content-Type: application/json" -X GET https://192.168.50.1/api/status.wan.connection?accessToken=xxx
 {
   "stat": "ok",
   "response": {
@@ -745,12 +745,12 @@ curl http://192.168.50.1/api/status.system.info?accessToken=xxx   (abridged)
       {
         "interfaceType": "wan",
         "name": "WAN",
-        "mac": "00:00:00:00:00:01",
+        "mac": "00:00:00:00:00:00",
         "connId": 1
       },
       {
         "interfaceType": "pepvpn",
-        "mac": "00:00:00:00:00:02"
+        "mac": "00:00:00:00:00:00"
       }
     ],
     "subscription": {
@@ -777,7 +777,7 @@ curl http://192.168.50.1/api/status.system.info?accessToken=xxx   (abridged)
 
 /*
 
-C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.50.1/api/status.lan.profile?accessToken=xxx
+C:\>curl -H "Content-Type: application/json" -X GET http://192.168.50.1/api/status.lan.profile?accessToken=xxx
 {
   "stat": "ok",
   "response": {
@@ -800,7 +800,7 @@ C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.5
 
 /*
 
-C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.50.1/api/status.client?accessToken=xxx
+C:\>curl -H "Content-Type: application/json" -X GET http://192.168.50.1/api/status.client?accessToken=xxx
 {
   "stat": "ok",
   "response": {
@@ -814,7 +814,7 @@ C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.5
         },
         "clientType": "11",
         "name": "GL3XJG3",
-        "mac": "B4:45:06:25:AC:19",
+        "mac": "00:00:00:00:00:00",
         "active": true
       },
       {
@@ -826,7 +826,7 @@ C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.5
         },
         "clientType": "20",
         "name": "display-engine-room",
-        "mac": "D8:BC:38:D4:2A:94",
+        "mac": "00:00:00:00:00:00",
         "active": true,
         "bssid": "10:56:CA:A6:0A:A8",
         "essid": "St Lawrence II Private"
@@ -840,7 +840,7 @@ C:\Users\ayates>curl -H "Content-Type: application/json" -X GET http://192.168.5
         },
         "clientType": "20",
         "name": "ccgx",
-        "mac": "0C:B2:B7:82:3A:3D",
+        "mac": "00:00:00:00:00:00",
         "active": true
       }
     ]
