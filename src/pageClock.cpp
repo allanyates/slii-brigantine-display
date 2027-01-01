@@ -44,6 +44,13 @@
 #define PAGE_CLOCK_LOCATION_Y   (DISPLAY_LCD_HEIGHT - PAGE_CLOCK_ITEM_HEIGHT)
 #define PAGE_CLOCK_WIFI_X       0
 #define PAGE_CLOCK_WIFI_Y       (PAGE_CLOCK_LOCATION_Y - PAGE_CLOCK_ITEM_HEIGHT)
+// Wi-Fi arcs, with the internet globe (Clock Master) to their right
+#define PAGE_CLOCK_ICON_W       44
+#define PAGE_CLOCK_WIFI_CX      (PAGE_CLOCK_WIFI_X + 12)
+#define PAGE_CLOCK_WIFI_CY      (PAGE_CLOCK_WIFI_Y + 15)   // Centre of the dot
+#define PAGE_CLOCK_GLOBE_CX     (PAGE_CLOCK_WIFI_X + 34)
+#define PAGE_CLOCK_GLOBE_CY     (PAGE_CLOCK_WIFI_Y + 9)
+#define PAGE_CLOCK_GLOBE_R      7
 #define PAGE_CLOCK_BATTERY_X    0
 #define PAGE_CLOCK_BATTERY_Y    (PAGE_CLOCK_DATE_Y - PAGE_CLOCK_SPRITE_DATE_HEIGHT - 7)
 
@@ -68,7 +75,6 @@
 // Constants
 // ####################################################################################################
 
-const char  wifiText[]      = "Wi-Fi";
 const char *tzNameLong[]    = {"Greenich Mean Time",
                                 "Eastern Standard Time",
                                 "Atlantic Standard Time",
@@ -103,7 +109,8 @@ static int           clockTmMonDisplayed;
 static int           clockTmMdayDisplayed;
 static int           clockTmHourDisplayed;
 static int           clockTmMinDisplayed;
-static wl_status_t   clockWifiStatusDisplayed;
+static int8_t        clockWifiLevelDisplayed;      // Arcs lit 0-3, -1 not connected
+static bool          clockInternetDisplayed;
 static int16_t       powerSystemDcSystemPowerDisplayed;
 static float         powerSystemBatterySoCDisplayed;
 
@@ -172,6 +179,50 @@ static void clock_draw_time(const char *hours, const char *minutes) {
   clockSpriteTime.drawString(minutes, colonX + clockSpriteTime.gxAdvance[colon], 0);
   clockSpriteTime.setBitmapColor(TFT_WHITE, TFT_BLACK);
   clockSpriteTime.pushSprite(PAGE_CLOCK_TIME_X, PAGE_CLOCK_TIME_Y);
+
+}
+
+
+// ####################################################################################################
+// Connectivity symbols
+// ####################################################################################################
+
+// Signal strength as the number of arcs, -1 when not connected
+static int8_t clock_wifi_level(void) {
+
+  if (WiFi.status() != WL_CONNECTED) {
+    return -1;
+  }
+  int32_t rssi = WiFi.RSSI();
+  return (rssi >= -60) ? 3 : (rssi >= -70) ? 2 : (rssi >= -80) ? 1 : 0;
+
+}
+
+
+static void clock_draw_connectivity(const int8_t level, const bool internet) {
+
+  tft.fillRect(PAGE_CLOCK_WIFI_X, PAGE_CLOCK_WIFI_Y, PAGE_CLOCK_ICON_W, PAGE_CLOCK_ITEM_HEIGHT, TFT_BLACK);
+
+  if (level < 0) {
+    return;
+  }
+
+  // A dot with three arcs above it; those beyond the signal level are dim.
+  // Angles are clockwise from 6 o'clock, so 135 to 225 is a quarter circle at the top
+  tft.fillCircle(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, 2, TFT_WHITE);
+  for (uint8_t arc = 1; arc <= 3; arc++) {
+    int32_t radius = 1 + (arc * 4) + 1;                       // 6, 10, 14
+    tft.drawArc(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, radius, radius - 2, 135, 225,
+                (arc <= level) ? TFT_WHITE : TFT_DARKGREY, TFT_BLACK);
+  }
+
+  // Globe: outline, meridian and equator
+  if (internet) {
+    tft.drawCircle (PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
+    tft.drawEllipse(PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, 3, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
+    tft.drawFastHLine(PAGE_CLOCK_GLOBE_CX - PAGE_CLOCK_GLOBE_R, PAGE_CLOCK_GLOBE_CY,
+                      (2 * PAGE_CLOCK_GLOBE_R) + 1, TFT_WHITE);
+  }
 
 }
 
@@ -304,16 +355,13 @@ void display_page_clock(const bool newPage) {
     displayItem.pushSprite(PAGE_CLOCK_LOCATION_X, PAGE_CLOCK_LOCATION_Y);
   }
 
-  // Display WiFi connected
-  if ((WiFi.status() != clockWifiStatusDisplayed) || newPage) {
-    clockWifiStatusDisplayed = WiFi.status();
-    displayItem.setTextDatum(TL_DATUM);
-    displayItem.fillSprite(0);
-    if (WiFi.status() == WL_CONNECTED) {
-      displayItem.drawString(wifiText, 0, 0);
-    }
-    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-    displayItem.pushSprite(PAGE_CLOCK_WIFI_X, PAGE_CLOCK_WIFI_Y);
+  // Display Wi-Fi signal and, on the Clock Master, internet connectivity
+  int8_t wifiLevel = clock_wifi_level();
+  bool   internet  = (clockMode == CLOCK_MASTER) && (wifiLevel >= 0) && internetConnected;
+  if ((wifiLevel != clockWifiLevelDisplayed) || (internet != clockInternetDisplayed) || newPage) {
+    clockWifiLevelDisplayed = wifiLevel;
+    clockInternetDisplayed  = internet;
+    clock_draw_connectivity(wifiLevel, internet);
   }
 
   if (newPage) {

@@ -4,14 +4,14 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
-#include "display.h"
-#include "pageConfigDisplay.h"
-#include "pageDisplay.h"
-#include "engine.h"
-#include "pageDisplayUtilities.h"
-#include "touch.h"
 #include "activityLog.h"
 #include "clock.h"
+#include "display.h"
+#include "engine.h"
+#include "pageConfigDisplay.h"
+#include "pageDisplay.h"
+#include "pageDisplayUtilities.h"
+#include "touch.h"
 
 
 // ####################################################################################################
@@ -26,9 +26,9 @@
 // Constants
 // ####################################################################################################
 
-const char configDisplayTab1Text[] = "Display";
-const char configDisplayTab2Text[] = "Clock";
-const char configDisplayTab3Text[] = "Outputs";
+const char configDisplayTab1Text[]       = "Display";
+const char configDisplayTab2Text[]       = "Clock";
+const char configDisplayTab3Text[]       = "Outputs";
 
 const char button60sText[]               = "60s";
 const char button5mText[]                = "5m";
@@ -67,7 +67,6 @@ const char timeTzS1Text[]                = "TZ";
 const char timeTzS2Text[]                = "Sync";
 const char timeTz1Text[]                 = "Time";
 const char timeTz2Text[]                 = "Zone";
-const char buttonConfigDisplaySaveText[] = "Save";
 
 
 // ####################################################################################################
@@ -136,7 +135,7 @@ void display_page_config_display(const bool newPage) {
     display_draw_header(pageConfigDisplayHeaderText);
     display_draw_button_menu_inactive();
     display_draw_tabs(configDisplayTab1Text,configDisplayTab2Text,configDisplayTab3Text,TABS_TWO_BUTTON);
-    display_draw_button(buttonConfigDisplaySaveText,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+    display_draw_button(displayButtonSave,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
     displayPageTab                = DISPLAY_PAGE_TAB_ONE;
     displayPageTabPrev            = DISPLAY_PAGE_TAB_ONE;
     configDispSaveEnabled         = false;
@@ -162,20 +161,20 @@ void display_page_config_display(const bool newPage) {
   if ((configDispSaveEnabled != configDispSaveEnabledDisplay) || newPage || newTab) {
     configDispSaveEnabledDisplay = configDispSaveEnabled;
     if (configDispSaveEnabled) {
-      display_draw_button(buttonConfigDisplaySaveText,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button(buttonConfigDisplaySaveText,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
     }
   }
 
   if (buttonConfigDisplaySaveActive) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
-      display_draw_button(buttonConfigDisplaySaveText,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
-      display_draw_button(buttonConfigDisplaySaveText,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_X,PAGE_CONFIG_DISPLAY_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
       buttonConfigDisplaySaveActive = false;
     }
   }

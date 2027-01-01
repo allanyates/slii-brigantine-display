@@ -7,6 +7,7 @@
 #include "fire.h"
 #include "pageFire.h"
 #include "pageDisplayUtilities.h"
+#include "pageDisplay.h"
 #include "activityLog.h"
 #include "pageDisplay.h"
 
@@ -42,42 +43,42 @@
 // Constants
 // ####################################################################################################
 
-const char displayCol0Header[]       = "Location";
-const char displayCol1Header[]       = "Status";
-const char displayCol2Header[]       = "Smoke";
-const char displayCol3Header[]       = "CO";
-const char displayCol4Header[]       = "Heat";
-const char displayCol0MaxValue[]     = "Midship Mess";
-const char displaySilenceHeader[]    = "Silence:";
-const char displayAutoVerifyHeader[] = "Auto Verify:";
-const char displayAlarmHeader[]      = "Alarm:";
+const char pageFireHeaderText[]        = "Fire Alarm";
 
-const char displayValueInstalled[]  = "Yes";
-const char displayValueAlarm[]      = "Alarm";
-const char displayValueSilenced[]   = "Silenced";
-const char displayValueStatusNorm[] = "Online";
-const char displayValuePowerNorm[]  = "Online";
-const char displayValuePowerFail[]  = "Fault";
-const char displayValueVerify[]     = "Verify";
-const char displayValueSilence[]    = "Silence";
+const char fireCol0Header[]            = "Location";
+const char fireCol1Header[]            = "Status";
+const char fireCol2Header[]            = "Smoke";
+const char fireCol3Header[]            = "CO";
+const char fireCol4Header[]            = "Heat";
+const char fireCol0MaxValue[]          = "Midship Mess";
+const char fireSilenceHeader[]         = "Silence:";
+const char fireAutoVerifyHeader[]      = "Auto Verify:";
+const char fireAlarmHeader[]           = "Alarm:";
 
-const char displaySilenceTimerHeader[]   = "Silence: ";
-const char displayPowerPrimaryHeader[]   = "Power Primary: ";
-const char displayPowerAlternateHeader[] = "Power Alternate: ";
+const char fireValueInstalled[]        = "Yes";
+const char fireValueAlarm[]            = "Alarm";
+const char fireValueSilenced[]         = "Silenced";
+const char fireValueStatusNorm[]       = "Online";
+const char fireValuePowerNorm[]        = "Online";
+const char fireValuePowerFail[]        = "Fault";
+const char fireValueVerify[]           = "Verify";
+const char fireValueSilence[]          = "Silence";
 
+const char fireSilenceTimerHeader[]    = "Silence: ";
+const char firePowerPrimaryHeader[]    = "Power Primary: ";
+const char firePowerAlternateHeader[]  = "Power Alternate: ";
 
-const char buttonAckText[]         = "Ack";
-const char buttonSilenceText1[]    = "Silence";
-const char buttonSilenceText2[]    = "Smoke";
-const char buttonResetSmokeText1[] = "Reset";
-const char buttonResetSmokeText2[] = "Smoke";
-const char buttonResetCoText1[]    = "Reset";
-const char buttonResetCoText2[]    = "CO";
-const char buttonAlarmTestText1[]  = "Alarm";
-const char buttonAlarmTestText2[]  = "Test";
-const char pageFireHeaderText[]    = "Fire Alarm";
+const char fireButtonAck[]             = "Ack";
+const char fireButtonSilence1[]        = "Silence";
+const char fireButtonSilence2[]        = "Smoke";
+const char fireButtonResetSmoke1[]     = "Reset";
+const char fireButtonResetSmoke2[]     = "Smoke";
+const char fireButtonResetCo1[]        = "Reset";
+const char fireButtonResetCo2[]        = "CO";
+const char fireButtonAlarmTest1[]      = "Alarm";
+const char fireButtonAlarmTest2[]      = "Test";
 
-const char pageFireControllerStatusHeader[] = "Fire Controller: ";
+const char fireControllerStatusHeader[] = "Fire Controller: ";
 
 
 
@@ -85,7 +86,7 @@ const char pageFireControllerStatusHeader[] = "Fire Controller: ";
 // Global Variables
 // ####################################################################################################
 
-TFT_eSprite displayTimer         = TFT_eSprite(&tft);
+TFT_eSprite fireTimer = TFT_eSprite(&tft);
 
 static firePwrStatus_t firePwrStatPriPrevDisplay;
 static firePwrStatus_t firePwrStatAltPrevDisplay;
@@ -108,20 +109,28 @@ static bool            buttonFireSilenceActive;
 static bool            buttonFireResetSmokeActive;
 static bool            buttonFireAckActive;
 static bool            buzzerOnPrevDisplay;
-static uint16_t        displayCol0Width;
-static uint8_t         displayCol1Width;
-static uint8_t         displayCol2Width;
-static uint8_t         displayCol3Width;
-static uint8_t         displayCol4Width;
-static uint16_t        displayCol1X;
-static uint16_t        displayCol2X;
-static uint16_t        displayCol3X;
-static uint16_t        displayCol4X;
-static uint16_t        displayCol5X;
-static TFT_eSprite     displayValCol1 = TFT_eSprite(&tft);
-static TFT_eSprite     displayValCol2 = TFT_eSprite(&tft);
-static TFT_eSprite     displayValCol3 = TFT_eSprite(&tft);
-static TFT_eSprite     displayValCol4 = TFT_eSprite(&tft);
+static uint16_t        fireCol0Width;
+static uint8_t         fireCol1Width;
+static uint8_t         fireCol2Width;
+static uint8_t         fireCol3Width;
+static uint8_t         fireCol4Width;
+static uint16_t        fireCol1X;
+static uint16_t        fireCol2X;
+static uint16_t        fireCol3X;
+static uint16_t        fireCol4X;
+static uint16_t        fireCol5X;
+static TFT_eSprite     fireValCol1 = TFT_eSprite(&tft);
+static TFT_eSprite     fireValCol2 = TFT_eSprite(&tft);
+static TFT_eSprite     fireValCol3 = TFT_eSprite(&tft);
+static TFT_eSprite     fireValCol4 = TFT_eSprite(&tft);
+static uint8_t         fireFaultWidth;
+static uint8_t         fireAlarmWidth;
+static uint8_t         fireOfflineWidth;
+static uint8_t         fireControllerStatusWidth;
+static uint8_t         fireVerifyWidth;
+static uint8_t         fireSilencedWidth;
+static uint8_t         firePowerPrimaryWidth;
+static uint8_t         firePowerAlternateWidth;
 
 
 // ####################################################################################################
@@ -131,6 +140,113 @@ static TFT_eSprite     displayValCol4 = TFT_eSprite(&tft);
 void fire_config_button  (const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
 void fire_config_button  (const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
 void fire_config_button_2(const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
+
+
+// ####################################################################################################
+// Display Page Fire
+// ####################################################################################################
+
+void display_page_fire_configure(void) {
+
+  uint8_t i;
+
+  message_log(INFO, "Configuring display page fire...");
+
+  fireCol1Width             = tft.textWidth(fireCol1Header);
+  fireCol2Width             = tft.textWidth(fireCol2Header);
+  fireCol3Width             = tft.textWidth(fireCol3Header);
+  fireCol4Width             = tft.textWidth(fireCol4Header);
+  fireFaultWidth            = tft.textWidth(displayValueFault);
+  fireAlarmWidth            = tft.textWidth(fireValueAlarm);
+  fireOfflineWidth          = tft.textWidth(displayValueOffline);
+  fireSilencedWidth         = tft.textWidth(fireValueSilenced);
+  fireVerifyWidth           = tft.textWidth(fireValueVerify);
+  fireControllerStatusWidth = tft.textWidth(fireControllerStatusHeader);
+  firePowerPrimaryWidth     = tft.textWidth(firePowerPrimaryHeader);
+  firePowerAlternateWidth   = tft.textWidth(firePowerAlternateHeader);
+
+  if (firePowerPrimaryWidth > fireControllerStatusWidth) {
+    fireControllerStatusWidth = firePowerPrimaryWidth;
+  }
+  if (firePowerAlternateWidth > fireControllerStatusWidth) {
+    fireControllerStatusWidth = firePowerAlternateWidth;
+  }
+  fireControllerStatusWidth += 5;
+
+  if (fireOfflineWidth > fireCol1Width) {
+    fireCol1Width = fireOfflineWidth;
+  }
+
+  if (fireFaultWidth > fireCol2Width) {
+    fireCol2Width = fireFaultWidth;
+  }
+  if (fireAlarmWidth > fireCol2Width) {
+    fireCol2Width = fireAlarmWidth;
+  }
+  if (fireSilencedWidth > fireCol2Width) {
+    fireCol2Width = fireSilencedWidth;
+  }
+  if (fireVerifyWidth > fireCol2Width) {
+    fireCol2Width = fireVerifyWidth;
+  }
+
+  if (fireFaultWidth > fireCol3Width) {
+    fireCol3Width = fireFaultWidth;
+  }
+  if (fireAlarmWidth > fireCol3Width) {
+    fireCol3Width = fireAlarmWidth;
+  }
+
+  if (fireFaultWidth > fireCol4Width) {
+    fireCol4Width = fireFaultWidth;
+  }
+  if (fireAlarmWidth > fireCol4Width) {
+    fireCol4Width = fireAlarmWidth;
+  }
+
+  // Page One column start x position
+  fireCol1X = fireCol0Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol2X = fireCol1X + fireCol1Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol3X = fireCol2X + fireCol2Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol4X = fireCol3X + fireCol3Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol5X = fireCol4X + fireCol4Width + DISPLAY_HEADER_X_INTERVAL;
+
+  fireCol0Width = 0;
+  for (i = 0; i < STATION_COUNT; i++) {
+    tft.setFreeFont(DISPLAY_FONT);
+    if (tft.textWidth(STATION_SHORT_NAMES[i]) > fireCol0Width) {
+      fireCol0Width = tft.textWidth(STATION_SHORT_NAMES[i]);
+    }
+  }
+
+  fireValCol1.setColorDepth(1);
+  fireValCol1.createSprite(fireCol1Width, DISPLAY_FONT_HEIGHT);
+  fireValCol1.setTextDatum(TL_DATUM);
+  fireValCol1.setFreeFont(DISPLAY_FONT);
+
+  fireValCol2.setColorDepth(1);
+  fireValCol2.createSprite(fireCol2Width, DISPLAY_FONT_HEIGHT);
+  fireValCol2.setTextDatum(TC_DATUM);
+  fireValCol2.setFreeFont(DISPLAY_FONT);
+
+  fireValCol3.setColorDepth(1);
+  fireValCol3.createSprite(fireCol3Width, DISPLAY_FONT_HEIGHT);
+  fireValCol3.setTextDatum(TC_DATUM);
+  fireValCol3.setFreeFont(DISPLAY_FONT);
+
+  fireValCol4.setColorDepth(1);
+  fireValCol4.createSprite(fireCol4Width, DISPLAY_FONT_HEIGHT);
+  fireValCol4.setTextDatum(TC_DATUM);
+  fireValCol4.setFreeFont(DISPLAY_FONT);
+
+  fireTimer.setColorDepth(1);
+  fireTimer.createSprite(fireControllerStatusWidth, DISPLAY_FONT_HEIGHT);
+  fireTimer.setTextDatum(TL_DATUM);
+  fireTimer.setFreeFont(DISPLAY_FONT);
+
+  message_log(INFO, "...Display page fire configuration complete");
+
+}
 
 
 // ####################################################################################################
@@ -260,139 +376,46 @@ void button_pressed_fire_silence(void) {
 void display_page_fire(const bool newPage) {
 
   uint8_t i;
-  uint8_t   displayFaultWidth;
-  uint8_t   displayAlarmWidth;
-  uint8_t   displayOfflineWidth;
-  uint8_t   displayControllerStatusWidth;
-  uint8_t   displayVerifyWidth;
-  uint8_t   displaySilencedWidth;
-  uint8_t   displayPowerPrimaryWidth;
-  uint8_t   displayPowerAlternateWidth;
-  uint8_t   datum;
-  char      timerString[PAGE_FIRE_SILENCE_TIMER_LENGTH];
-  bool      forceStationUpdate;
+  uint8_t datum;
+  char    timerString[PAGE_FIRE_SILENCE_TIMER_LENGTH];
+  bool    forceStationUpdate;
 
   // Ensure we are on the default datum
   tft.setTextDatum(TL_DATUM);
-
   tft.setFreeFont(DISPLAY_FONT);
-  displayCol0Width             = tft.textWidth(displayCol0MaxValue);
-  displayCol1Width             = tft.textWidth(displayCol1Header);
-  displayCol2Width             = tft.textWidth(displayCol2Header);
-  displayCol3Width             = tft.textWidth(displayCol3Header);
-  displayCol4Width             = tft.textWidth(displayCol4Header);
-  displayFaultWidth            = tft.textWidth(displayValueFault);
-  displayAlarmWidth            = tft.textWidth(displayValueAlarm);
-  displayOfflineWidth          = tft.textWidth(displayValueOffline);
-  displaySilencedWidth         = tft.textWidth(displayValueSilenced);
-  displayVerifyWidth           = tft.textWidth(displayValueVerify);
-  displayControllerStatusWidth = tft.textWidth(pageFireControllerStatusHeader);
-  displayPowerPrimaryWidth     = tft.textWidth(displayPowerPrimaryHeader);
-  displayPowerAlternateWidth   = tft.textWidth(displayPowerAlternateHeader);
-
-  if (displayPowerPrimaryWidth > displayControllerStatusWidth) {
-    displayControllerStatusWidth = displayPowerPrimaryWidth;
-  }
-  if (displayPowerAlternateWidth > displayControllerStatusWidth) {
-    displayControllerStatusWidth = displayPowerAlternateWidth;
-  }
-  displayControllerStatusWidth += 5;
-
-  if (displayOfflineWidth > displayCol1Width) {
-    displayCol1Width = displayOfflineWidth;
-  }
-
-  if (displayFaultWidth > displayCol2Width) {
-    displayCol2Width = displayFaultWidth;
-  }
-  if (displayAlarmWidth > displayCol2Width) {
-    displayCol2Width = displayAlarmWidth;
-  }
-  if (displaySilencedWidth > displayCol2Width) {
-    displayCol2Width = displaySilencedWidth;
-  }
-  if (displayVerifyWidth > displayCol2Width) {
-    displayCol2Width = displayVerifyWidth;
-  }
-
-  if (displayFaultWidth > displayCol3Width) {
-    displayCol3Width = displayFaultWidth;
-  }
-  if (displayAlarmWidth > displayCol3Width) {
-    displayCol3Width = displayAlarmWidth;
-  }
-
-  if (displayFaultWidth > displayCol4Width) {
-    displayCol4Width = displayFaultWidth;
-  }
-  if (displayAlarmWidth > displayCol4Width) {
-    displayCol4Width = displayAlarmWidth;
-  }
-
-  // Page One column start x position
-  displayCol1X = displayCol0Width + DISPLAY_HEADER_X_INTERVAL;
-  displayCol2X = displayCol1X + displayCol1Width + DISPLAY_HEADER_X_INTERVAL;
-  displayCol3X = displayCol2X + displayCol2Width + DISPLAY_HEADER_X_INTERVAL;
-  displayCol4X = displayCol3X + displayCol3Width + DISPLAY_HEADER_X_INTERVAL;
-  displayCol5X = displayCol4X + displayCol4Width + DISPLAY_HEADER_X_INTERVAL;
-
-  displayValCol1.setColorDepth(1);
-  displayValCol1.createSprite(displayCol1Width, DISPLAY_FONT_HEIGHT);
-  displayValCol1.setTextDatum(TL_DATUM);
-  displayValCol1.setFreeFont(DISPLAY_FONT);
-
-  displayValCol2.setColorDepth(1);
-  displayValCol2.createSprite(displayCol2Width, DISPLAY_FONT_HEIGHT);
-  displayValCol2.setTextDatum(TC_DATUM);
-  displayValCol2.setFreeFont(DISPLAY_FONT);
-
-  displayValCol3.setColorDepth(1);
-  displayValCol3.createSprite(displayCol3Width, DISPLAY_FONT_HEIGHT);
-  displayValCol3.setTextDatum(TC_DATUM);
-  displayValCol3.setFreeFont(DISPLAY_FONT);
-
-  displayValCol4.setColorDepth(1);
-  displayValCol4.createSprite(displayCol4Width, DISPLAY_FONT_HEIGHT);
-  displayValCol4.setTextDatum(TC_DATUM);
-  displayValCol4.setFreeFont(DISPLAY_FONT);
-
-  displayTimer.setColorDepth(1);
-  displayTimer.createSprite(displayControllerStatusWidth, DISPLAY_FONT_HEIGHT);
-  displayTimer.setTextDatum(TL_DATUM);
-  displayTimer.setFreeFont(DISPLAY_FONT);
-
+ 
   if (newPage) {
     display_draw_header(pageFireHeaderText);
     tft.setFreeFont(DISPLAY_FONT);
-    tft.drawString(displayCol0Header, 0, DISPLAY_LINE_1_Y);
-    tft.drawString(displayCol1Header, displayCol1X, DISPLAY_LINE_1_Y);
+    tft.drawString(fireCol0Header, 0, DISPLAY_LINE_1_Y);
+    tft.drawString(fireCol1Header, fireCol1X, DISPLAY_LINE_1_Y);
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(displayCol2Header, displayCol2X + displayCol2Width / 2, DISPLAY_LINE_1_Y);
-    tft.drawString(displayCol3Header, displayCol3X + displayCol3Width / 2, DISPLAY_LINE_1_Y);
-    tft.drawString(displayCol4Header, displayCol4X + displayCol4Width / 2, DISPLAY_LINE_1_Y);
+    tft.drawString(fireCol2Header, fireCol2X + fireCol2Width / 2, DISPLAY_LINE_1_Y);
+    tft.drawString(fireCol3Header, fireCol3X + fireCol3Width / 2, DISPLAY_LINE_1_Y);
+    tft.drawString(fireCol4Header, fireCol4X + fireCol4Width / 2, DISPLAY_LINE_1_Y);
     tft.setTextDatum(TL_DATUM);
 
-    tft.drawLine(0,                               DISPLAY_SEPARATOR_Y,
-                 displayCol0Width,                DISPLAY_SEPARATOR_Y, TFT_WHITE);
+    tft.drawLine(0,                         DISPLAY_SEPARATOR_Y,
+                 fireCol0Width,             DISPLAY_SEPARATOR_Y, TFT_WHITE);
 
-    tft.drawLine(displayCol1X,                    DISPLAY_SEPARATOR_Y,
-                 displayCol1X + displayCol1Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
+    tft.drawLine(fireCol1X,                 DISPLAY_SEPARATOR_Y,
+                 fireCol1X + fireCol1Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
 
-    tft.drawLine(displayCol2X,                    DISPLAY_SEPARATOR_Y,
-                 displayCol2X + displayCol2Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
+    tft.drawLine(fireCol2X,                 DISPLAY_SEPARATOR_Y,
+                 fireCol2X + fireCol2Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
 
-    tft.drawLine(displayCol3X,                    DISPLAY_SEPARATOR_Y,
-                 displayCol3X + displayCol3Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
+    tft.drawLine(fireCol3X,                 DISPLAY_SEPARATOR_Y,
+                 fireCol3X + fireCol3Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
 
-    tft.drawLine(displayCol4X,                    DISPLAY_SEPARATOR_Y,
-                 displayCol4X + displayCol4Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
+    tft.drawLine(fireCol4X,                 DISPLAY_SEPARATOR_Y,
+                 fireCol4X + fireCol4Width, DISPLAY_SEPARATOR_Y, TFT_WHITE);
 
-    tft.drawString(pageFireControllerStatusHeader, 0, DISPLAY_CONTROLLER_STATUS_Y);
-    tft.drawString(displayPowerPrimaryHeader,      0, PAGE_FIRE_POWER_PRIMARY_Y);
-    tft.drawString(displayPowerAlternateHeader,    0, PAGE_FIRE_POWER_ALTERNATE_Y);
+    tft.drawString(fireControllerStatusHeader, 0, DISPLAY_CONTROLLER_STATUS_Y);
+    tft.drawString(firePowerPrimaryHeader,     0, PAGE_FIRE_POWER_PRIMARY_Y);
+    tft.drawString(firePowerAlternateHeader,   0, PAGE_FIRE_POWER_ALTERNATE_Y);
 
     // Ack Button
-    display_draw_button(buttonAckText,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREY);
+    display_draw_button(displayButtonAck,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREY);
 
     // Menu button
     display_draw_button_menu_inactive();
@@ -412,11 +435,11 @@ void display_page_fire(const bool newPage) {
     if (buzzerOn != buzzerOnPrevDisplay) {
       buzzerOnPrevDisplay = buzzerOn;
       if (buzzerOn) {
-        display_draw_button(buttonAckText,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREEN);
+        display_draw_button(displayButtonAck,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREEN);
         message_log(INFO, "Fire ack button enabled");
       }
       else {
-        display_draw_button(buttonAckText,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREY);
+        display_draw_button(displayButtonAck,PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y,BUTTON_STATE_GREY);
         message_log(INFO, "Fire ack button disabled");
       }
     }
@@ -433,15 +456,15 @@ void display_page_fire(const bool newPage) {
       displayItem.fillSprite(TFT_BLACK);
       displayItem.setBitmapColor(TFT_GREEN, TFT_BLACK);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValueStatusNorm, 0, 0);
-      displayItem.pushSprite(displayControllerStatusWidth, DISPLAY_CONTROLLER_STATUS_VAL_Y);
+      displayItem.drawString(displayValueOnline, 0, 0);
+      displayItem.pushSprite(fireControllerStatusWidth, DISPLAY_CONTROLLER_STATUS_VAL_Y);
     }
     else {
       displayItem.fillSprite(TFT_BLACK);
       displayItem.setBitmapColor(TFT_RED, TFT_BLACK);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValueStatusFail, 0, 0);
-      displayItem.pushSprite(displayControllerStatusWidth, DISPLAY_CONTROLLER_STATUS_VAL_Y);
+      displayItem.drawString(displayValueOffline, 0, 0);
+      displayItem.pushSprite(fireControllerStatusWidth, DISPLAY_CONTROLLER_STATUS_VAL_Y);
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
       for (i = 0; i < STATION_COUNT; i++) {
         fireStationSynced[i]  = false;
@@ -461,34 +484,34 @@ void display_page_fire(const bool newPage) {
 
     // Silence Button
     if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
-      display_draw_button2(buttonSilenceText1,buttonSilenceText2,PAGE_FIRE_BUTTON_SILENCE_X,PAGE_FIRE_BUTTON_SILENCE_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button2(fireButtonSilence1,fireButtonSilence2,PAGE_FIRE_BUTTON_SILENCE_X,PAGE_FIRE_BUTTON_SILENCE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button2(buttonSilenceText1,buttonSilenceText2,PAGE_FIRE_BUTTON_SILENCE_X,PAGE_FIRE_BUTTON_SILENCE_Y,BUTTON_STATE_GREY);
+      display_draw_button2(fireButtonSilence1,fireButtonSilence2,PAGE_FIRE_BUTTON_SILENCE_X,PAGE_FIRE_BUTTON_SILENCE_Y,BUTTON_STATE_GREY);
     }
 
     // Reset Smoke Button
      if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
-      display_draw_button2(buttonResetSmokeText1,buttonResetSmokeText2,PAGE_FIRE_BUTTON_RESET_SMOKE_X,PAGE_FIRE_BUTTON_RESET_SMOKE_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button2(fireButtonResetSmoke1,fireButtonResetSmoke2,PAGE_FIRE_BUTTON_RESET_SMOKE_X,PAGE_FIRE_BUTTON_RESET_SMOKE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button2(buttonResetSmokeText1,buttonResetSmokeText2,PAGE_FIRE_BUTTON_RESET_SMOKE_X,PAGE_FIRE_BUTTON_RESET_SMOKE_Y,BUTTON_STATE_GREY);
+      display_draw_button2(fireButtonResetSmoke1,fireButtonResetSmoke2,PAGE_FIRE_BUTTON_RESET_SMOKE_X,PAGE_FIRE_BUTTON_RESET_SMOKE_Y,BUTTON_STATE_GREY);
     }
 
     // Reset CO Button
     if (fireControllerStatus && coActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
-      display_draw_button2(buttonResetCoText1,buttonResetCoText2,PAGE_FIRE_BUTTON_RESET_CO_X,PAGE_FIRE_BUTTON_RESET_CO_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button2(fireButtonResetCo1,fireButtonResetCo2,PAGE_FIRE_BUTTON_RESET_CO_X,PAGE_FIRE_BUTTON_RESET_CO_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button2(buttonResetCoText1,buttonResetCoText2,PAGE_FIRE_BUTTON_RESET_CO_X,PAGE_FIRE_BUTTON_RESET_CO_Y,BUTTON_STATE_GREY);
+      display_draw_button2(fireButtonResetCo1,fireButtonResetCo2,PAGE_FIRE_BUTTON_RESET_CO_X,PAGE_FIRE_BUTTON_RESET_CO_Y,BUTTON_STATE_GREY);
     }
 
     // Alarm Test Button
     if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
-      display_draw_button2(buttonAlarmTestText1,buttonAlarmTestText2,PAGE_FIRE_BUTTON_ALARM_TEST_X,PAGE_FIRE_BUTTON_ALARM_TEST_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button2(fireButtonAlarmTest1,fireButtonAlarmTest2,PAGE_FIRE_BUTTON_ALARM_TEST_X,PAGE_FIRE_BUTTON_ALARM_TEST_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button2(buttonAlarmTestText1,buttonAlarmTestText2,PAGE_FIRE_BUTTON_ALARM_TEST_X,PAGE_FIRE_BUTTON_ALARM_TEST_Y,BUTTON_STATE_GREY);
+      display_draw_button2(fireButtonAlarmTest1,fireButtonAlarmTest2,PAGE_FIRE_BUTTON_ALARM_TEST_X,PAGE_FIRE_BUTTON_ALARM_TEST_Y,BUTTON_STATE_GREY);
     }
 
   }
@@ -501,17 +524,17 @@ void display_page_fire(const bool newPage) {
     if (firePwrStatPri == FIRE_POWER_ACTIVE) {
       displayItem.fillSprite(0);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValuePowerNorm, 0, 0);
+      displayItem.drawString(fireValuePowerNorm, 0, 0);
       displayItem.setBitmapColor(TFT_GREEN, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
     }
     else if (firePwrStatPri == FIRE_POWER_FAULT) {
       displayItem.fillSprite(0);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValuePowerFail, 0, 0);
+      displayItem.drawString(fireValuePowerFail, 0, 0);
       displayItem.setBitmapColor(TFT_RED, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
     }
     else {
@@ -519,7 +542,7 @@ void display_page_fire(const bool newPage) {
       displayItem.setFreeFont(DISPLAY_FONT);
       displayItem.drawString(displayValueDash, 0, 0);
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_PRIMARY_VAL_Y);
     }
   }
 
@@ -531,15 +554,15 @@ void display_page_fire(const bool newPage) {
       displayItem.fillSprite(TFT_BLACK);
       displayItem.setBitmapColor(TFT_GREEN, TFT_BLACK);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValuePowerNorm, 0, 0);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
+      displayItem.drawString(fireValuePowerNorm, 0, 0);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
     }
     else if (firePwrStatAlt == FIRE_POWER_FAULT) {
       displayItem.fillSprite(TFT_BLACK);
       displayItem.setBitmapColor(TFT_RED, TFT_BLACK);
       displayItem.setFreeFont(DISPLAY_FONT);
-      displayItem.drawString(displayValuePowerFail, 0, 0);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
+      displayItem.drawString(fireValuePowerFail, 0, 0);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
     }
     else {
@@ -547,7 +570,7 @@ void display_page_fire(const bool newPage) {
       displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayItem.setFreeFont(DISPLAY_FONT);
       displayItem.drawString(displayValueDash, 0, 0);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_POWER_ALTERNATE_VAL_Y);
     }
   }
 
@@ -567,57 +590,57 @@ void display_page_fire(const bool newPage) {
 
         if (!fireStationSyncedPrevDisplay[i] || newPage || forceStationUpdate) {
           fireStationSyncedPrevDisplay[i] = true;
-          displayValCol1.fillSprite(0);
-          displayValCol1.drawString(displayValueOnline, 0, 0);
-          displayValCol1.setBitmapColor(TFT_GREEN, TFT_BLACK);
-          displayValCol1.pushSprite(displayCol1X, datum - DISPLAY_SPRITE_DELTA_Y);
+          fireValCol1.fillSprite(0);
+          fireValCol1.drawString(displayValueOnline, 0, 0);
+          fireValCol1.setBitmapColor(TFT_GREEN, TFT_BLACK);
+          fireValCol1.pushSprite(fireCol1X, datum - DISPLAY_SPRITE_DELTA_Y);
         }
 
         if (fireStationSmokeInstalled[i]) {
           if (fireStationVerify[i]) {
             if ((fireStationSmokePrevDisplay[i] != STATUS_VERIFY) || newPage || forceStationUpdate) {
               fireStationSmokePrevDisplay[i] = STATUS_VERIFY;
-              displayValCol2.fillSprite(0);
-              displayValCol2.drawString(displayValueVerify, displayCol2Width / 2, 0);
-              displayValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-              displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol2.fillSprite(0);
+              fireValCol2.drawString(fireValueVerify, fireCol2Width / 2, 0);
+              fireValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
+              fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else if (fireStationSmokeAlarm[i]) {
             if ((fireStationSmokePrevDisplay[i] != STATUS_ALARM) || newPage || forceStationUpdate) {
               fireStationSmokePrevDisplay[i] = STATUS_ALARM;
-              displayValCol2.fillSprite(0);
-              displayValCol2.drawString(displayValueAlarm, displayCol2Width / 2, 0);
-              displayValCol2.setBitmapColor(TFT_RED, TFT_BLACK);
-              displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol2.fillSprite(0);
+              fireValCol2.drawString(fireValueAlarm, fireCol2Width / 2, 0);
+              fireValCol2.setBitmapColor(TFT_RED, TFT_BLACK);
+              fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else if (fireStationSmokeFault[i]) {
             if ((fireStationSmokePrevDisplay[i] != STATUS_FAULT) || newPage || forceStationUpdate) {
               fireStationSmokePrevDisplay[i] = STATUS_FAULT;
-              displayValCol2.fillSprite(0);
-              displayValCol2.drawString(displayValueFault, displayCol2Width / 2, 0);
-              displayValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-              displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol2.fillSprite(0);
+              fireValCol2.drawString(displayValueFault, fireCol2Width / 2, 0);
+              fireValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
+              fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else if (fireStationSilenced[i]) {
             if ((fireStationSmokePrevDisplay[i] != STATUS_SILENCED) || newPage || forceStationUpdate) {
               fireStationSmokePrevDisplay[i] = STATUS_SILENCED;
-              displayValCol2.fillSprite(0);
-              displayValCol2.drawString(displayValueSilenced, displayCol2Width / 2, 0);
-              displayValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-              displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol2.fillSprite(0);
+              fireValCol2.drawString(fireValueSilenced, fireCol2Width / 2, 0);
+              fireValCol2.setBitmapColor(TFT_ORANGE, TFT_BLACK);
+              fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else {
             if ((fireStationSmokePrevDisplay[i] != STATUS_INSTALLED) || newPage || forceStationUpdate) {
               fireStationSmokePrevDisplay[i] = STATUS_INSTALLED;
-              displayValCol2.fillSprite(0);
-              displayValCol2.drawXBitmap((displayCol2Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
+              fireValCol2.fillSprite(0);
+              fireValCol2.drawXBitmap((fireCol2Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
                                          bitmapCheckmark, DISPLAY_BITMAP_CHECKMARK_WIDTH, DISPLAY_BITMAP_CHECKMARK_HEIGHT, 1);
-              displayValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
-              displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
+              fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
 
           }
@@ -625,10 +648,10 @@ void display_page_fire(const bool newPage) {
         else {
           if ((fireStationSmokePrevDisplay[i] != STATUS_NOTINSTALLED) || newPage || forceStationUpdate) {
             fireStationSmokePrevDisplay[i] = STATUS_NOTINSTALLED;
-            displayValCol2.fillSprite(0);
-            displayValCol2.drawString(displayValueDash, displayCol2Width / 2, 0);
-            displayValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
-            displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+            fireValCol2.fillSprite(0);
+            fireValCol2.drawString(displayValueDash, fireCol2Width / 2, 0);
+            fireValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
+            fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
           }
         }
 
@@ -637,39 +660,39 @@ void display_page_fire(const bool newPage) {
           if (fireStationCoAlarm[i]) {
             if ((fireStationCoPrevDisplay[i] != STATUS_ALARM) || newPage || forceStationUpdate) {
               fireStationCoPrevDisplay[i] = STATUS_ALARM;
-              displayValCol3.fillSprite(0);
-              displayValCol3.drawString(displayValueAlarm, displayCol3Width / 2, 0);
-              displayValCol3.setBitmapColor(TFT_RED, TFT_BLACK);
-              displayValCol3.pushSprite(displayCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol3.fillSprite(0);
+              fireValCol3.drawString(fireValueAlarm, fireCol3Width / 2, 0);
+              fireValCol3.setBitmapColor(TFT_RED, TFT_BLACK);
+              fireValCol3.pushSprite(fireCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else if (fireStationCoFault[i]) {
             if ((fireStationCoPrevDisplay[i] != STATUS_FAULT) || newPage || forceStationUpdate) {
               fireStationCoPrevDisplay[i] = STATUS_FAULT;
-              displayValCol3.fillSprite(0);
-              displayValCol3.drawString(displayValueFault, displayCol3Width / 2, 0);
-              displayValCol3.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-              displayValCol3.pushSprite(displayCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol3.fillSprite(0);
+              fireValCol3.drawString(displayValueFault, fireCol3Width / 2, 0);
+              fireValCol3.setBitmapColor(TFT_ORANGE, TFT_BLACK);
+              fireValCol3.pushSprite(fireCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else {
             if ((fireStationCoPrevDisplay[i] != STATUS_INSTALLED) || newPage || forceStationUpdate) {
               fireStationCoPrevDisplay[i] = STATUS_INSTALLED;
-              displayValCol3.fillSprite(0);
-              displayValCol3.drawXBitmap((displayCol3Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
+              fireValCol3.fillSprite(0);
+              fireValCol3.drawXBitmap((fireCol3Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
                                          bitmapCheckmark, DISPLAY_BITMAP_CHECKMARK_WIDTH, DISPLAY_BITMAP_CHECKMARK_HEIGHT, 1);
-              displayValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
-              displayValCol3.pushSprite(displayCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
+              fireValCol3.pushSprite(fireCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
         }
         else {
           if ((fireStationCoPrevDisplay[i] != STATUS_NOTINSTALLED) || newPage || forceStationUpdate) {
             fireStationCoPrevDisplay[i] = STATUS_NOTINSTALLED;
-            displayValCol3.fillSprite(0);
-            displayValCol3.drawString(displayValueDash, displayCol3Width / 2, 0);
-            displayValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
-            displayValCol3.pushSprite(displayCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
+            fireValCol3.fillSprite(0);
+            fireValCol3.drawString(displayValueDash, fireCol3Width / 2, 0);
+            fireValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
+            fireValCol3.pushSprite(fireCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
           }
         }
 
@@ -678,30 +701,30 @@ void display_page_fire(const bool newPage) {
           if (fireStationHeatAlarm[i]) {
             if ((fireStationHeatPrevDisplay[i] != STATUS_ALARM) || newPage || forceStationUpdate) {
               fireStationHeatPrevDisplay[i] = STATUS_ALARM;
-              displayValCol4.fillSprite(TFT_BLACK);
-              displayValCol4.setBitmapColor(TFT_RED, TFT_BLACK);
-              displayValCol4.drawString(displayValueAlarm, displayCol4Width / 2, 0);
-              displayValCol4.pushSprite(displayCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol4.fillSprite(TFT_BLACK);
+              fireValCol4.setBitmapColor(TFT_RED, TFT_BLACK);
+              fireValCol4.drawString(fireValueAlarm, fireCol4Width / 2, 0);
+              fireValCol4.pushSprite(fireCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
           else {
             if ((fireStationHeatPrevDisplay[i] != STATUS_INSTALLED) || newPage || forceStationUpdate) {
               fireStationHeatPrevDisplay[i] = STATUS_INSTALLED;
-              displayValCol4.fillSprite(TFT_BLACK);
-              displayValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
-              displayValCol4.drawXBitmap((displayCol4Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
+              fireValCol4.fillSprite(TFT_BLACK);
+              fireValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
+              fireValCol4.drawXBitmap((fireCol4Width / 2) - (DISPLAY_BITMAP_CHECKMARK_WIDTH / 2), 0,
                                          bitmapCheckmark, DISPLAY_BITMAP_CHECKMARK_WIDTH, DISPLAY_BITMAP_CHECKMARK_HEIGHT, 1);
-              displayValCol4.pushSprite(displayCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
+              fireValCol4.pushSprite(fireCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
             }
           }
         }
         else {
           if ((fireStationHeatPrevDisplay[i] != STATUS_NOTINSTALLED) || newPage || forceStationUpdate) {
             fireStationHeatPrevDisplay[i] = STATUS_NOTINSTALLED;
-            displayValCol4.fillSprite(TFT_BLACK);
-            displayValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
-            displayValCol4.drawString(displayValueDash, displayCol4Width / 2, 0);
-            displayValCol4.pushSprite(displayCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
+            fireValCol4.fillSprite(TFT_BLACK);
+            fireValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
+            fireValCol4.drawString(displayValueDash, fireCol4Width / 2, 0);
+            fireValCol4.pushSprite(fireCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
           }
         }
       }
@@ -710,35 +733,35 @@ void display_page_fire(const bool newPage) {
         // Not synced
         if (fireStationSyncedPrevDisplay[i] || newPage || forceStationUpdate) {
           fireStationSyncedPrevDisplay[i] = false;
-          displayValCol1.fillSprite(0);
-          displayValCol1.setFreeFont(DISPLAY_FONT);
+          fireValCol1.fillSprite(0);
+          fireValCol1.setFreeFont(DISPLAY_FONT);
           if (fireControllerStatus) {
-            displayValCol1.drawString(displayValueOffline, 0, 0);
-            displayValCol1.setBitmapColor(TFT_RED, TFT_BLACK);
+            fireValCol1.drawString(displayValueOffline, 0, 0);
+            fireValCol1.setBitmapColor(TFT_RED, TFT_BLACK);
           }
           else {
-            displayValCol1.drawString(displayValueDash, displayCol1Width / 2, 0);
-            displayValCol1.setBitmapColor(TFT_WHITE, TFT_BLACK);
+            fireValCol1.drawString(displayValueDash, fireCol1Width / 2, 0);
+            fireValCol1.setBitmapColor(TFT_WHITE, TFT_BLACK);
           }
-          displayValCol1.pushSprite(displayCol1X, datum - DISPLAY_SPRITE_DELTA_Y);
+          fireValCol1.pushSprite(fireCol1X, datum - DISPLAY_SPRITE_DELTA_Y);
 
           fireStationSmokePrevDisplay[i] = STATUS_NONE;
-          displayValCol2.fillSprite(0);
-          displayValCol2.drawString(displayValueDash, displayCol2Width / 2, 0);
-          displayValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
-          displayValCol2.pushSprite(displayCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
+          fireValCol2.fillSprite(0);
+          fireValCol2.drawString(displayValueDash, fireCol2Width / 2, 0);
+          fireValCol2.setBitmapColor(TFT_WHITE, TFT_BLACK);
+          fireValCol2.pushSprite(fireCol2X, datum - DISPLAY_SPRITE_DELTA_Y);
 
           fireStationCoPrevDisplay[i] = STATUS_NONE;
-          displayValCol3.fillSprite(0);
-          displayValCol3.drawString(displayValueDash, displayCol3Width / 2, 0);
-          displayValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
-          displayValCol3.pushSprite(displayCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
+          fireValCol3.fillSprite(0);
+          fireValCol3.drawString(displayValueDash, fireCol3Width / 2, 0);
+          fireValCol3.setBitmapColor(TFT_WHITE, TFT_BLACK);
+          fireValCol3.pushSprite(fireCol3X, datum - DISPLAY_SPRITE_DELTA_Y);
 
           fireStationHeatPrevDisplay[i] = STATUS_NONE;
-          displayValCol4.fillSprite(0);
-          displayValCol4.drawString(displayValueDash, displayCol4Width / 2, 0);
-          displayValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
-          displayValCol4.pushSprite(displayCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
+          fireValCol4.fillSprite(0);
+          fireValCol4.drawString(displayValueDash, fireCol4Width / 2, 0);
+          fireValCol4.setBitmapColor(TFT_WHITE, TFT_BLACK);
+          fireValCol4.pushSprite(fireCol4X, datum - DISPLAY_SPRITE_DELTA_Y);
 
         }
       }
@@ -751,10 +774,10 @@ void display_page_fire(const bool newPage) {
   if (fireAlarmTimerActive) {
     if ((fireAlarmTimerActive != fireAlarmTimerActivePrevDisplay) || newPage) {
       fireAlarmTimerActivePrevDisplay = fireAlarmTimerActive;
-      displayTimer.fillSprite(0);
-      displayTimer.drawString(displayAlarmHeader, 0, 0);
-      displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+      fireTimer.fillSprite(0);
+      fireTimer.drawString(fireAlarmHeader, 0, 0);
+      fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
     }
     if ((fireAlarmTimer != fireAlarmTimerPrevDisplay) || newPage) {
       fireAlarmTimerPrevDisplay = fireAlarmTimer;
@@ -768,19 +791,19 @@ void display_page_fire(const bool newPage) {
       }
       displayItem.drawString(timerString, 0, 0);
       displayItem.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
     }
   }
   else {
     if ((fireAlarmTimerActive != fireAlarmTimerActivePrevDisplay) || newPage) {
       fireAlarmTimerActivePrevDisplay = fireAlarmTimerActive;
       if (!fireAutoVerifyTimerActivePrevDisplay && !fireSilenceTimerActivePrevDisplay) {
-        displayTimer.fillSprite(0);
-        displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+        fireTimer.fillSprite(0);
+        fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+        fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
         displayItem.fillSprite(0);
         displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+        displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
       }
     }
   }
@@ -789,10 +812,10 @@ void display_page_fire(const bool newPage) {
   if (fireAutoVerifyTimerActive && !fireAlarmTimerActive) {
     if ((fireAutoVerifyTimerActive != fireAutoVerifyTimerActivePrevDisplay) || newPage) {
       fireAutoVerifyTimerActivePrevDisplay = fireAutoVerifyTimerActive;
-      displayTimer.fillSprite(0);
-      displayTimer.drawString(displayAutoVerifyHeader, 0, 0);
-      displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+      fireTimer.fillSprite(0);
+      fireTimer.drawString(fireAutoVerifyHeader, 0, 0);
+      fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
     }
     if ((fireAutoVerifyTimer != fireAutoVerifyTimerPrevDisplay) || newPage) {
       fireAutoVerifyTimerPrevDisplay = fireAutoVerifyTimer;
@@ -806,19 +829,19 @@ void display_page_fire(const bool newPage) {
       }
       displayItem.drawString(timerString, 0, 0);
       displayItem.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
     }
   }
   else {
     if ((fireAutoVerifyTimerActive != fireAutoVerifyTimerActivePrevDisplay) || newPage) {
       fireAutoVerifyTimerActivePrevDisplay = fireAutoVerifyTimerActive;
       if (!fireAlarmTimerActivePrevDisplay && !fireSilenceTimerActivePrevDisplay) {
-        displayTimer.fillSprite(0);
-        displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+        fireTimer.fillSprite(0);
+        fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+        fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
         displayItem.fillSprite(0);
         displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+        displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
       }
     }
   }
@@ -827,10 +850,10 @@ void display_page_fire(const bool newPage) {
   if (fireSilenceTimerActive && !fireAutoVerifyTimerActive && !fireAlarmTimerActive) {
     if ((fireSilenceTimerActive != fireSilenceTimerActivePrevDisplay) || newPage) {
       fireSilenceTimerActivePrevDisplay = fireSilenceTimerActive;
-      displayTimer.fillSprite(0);
-      displayTimer.drawString(displaySilenceHeader, 0, 0);
-      displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+      fireTimer.fillSprite(0);
+      fireTimer.drawString(fireSilenceHeader, 0, 0);
+      fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
     }
     if ((fireSilenceTimer != fireSilenceTimerPrevDisplay) || newPage) {
       fireSilenceTimerPrevDisplay = fireSilenceTimer;
@@ -844,19 +867,19 @@ void display_page_fire(const bool newPage) {
       }
       displayItem.drawString(timerString, 0, 0);
       displayItem.setBitmapColor(TFT_ORANGE, TFT_BLACK);
-      displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+      displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
     }
   }
   else {
     if ((fireSilenceTimerActive != fireSilenceTimerActivePrevDisplay) || newPage) {
       fireSilenceTimerActivePrevDisplay = fireSilenceTimerActive;
       if (!fireAutoVerifyTimerActivePrevDisplay && !fireAlarmTimerActivePrevDisplay) {
-        displayTimer.fillSprite(0);
-        displayTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
+        fireTimer.fillSprite(0);
+        fireTimer.setBitmapColor(TFT_WHITE, TFT_BLACK);
+        fireTimer.pushSprite(0, PAGE_FIRE_SILENCE_TIMER_Y);
         displayItem.fillSprite(0);
         displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-        displayItem.pushSprite(displayControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
+        displayItem.pushSprite(fireControllerStatusWidth, PAGE_FIRE_SILENCE_TIMER_Y - 1);
       }
     }
   }
@@ -868,7 +891,7 @@ void display_page_fire(const bool newPage) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
       displayButton.fillRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 0);
-      displayButton.drawString(buttonAckText, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2);
+      displayButton.drawString(displayButtonAck, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2);
       displayButton.setBitmapColor(TFT_BLACK, TFT_WHITE);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
@@ -876,7 +899,7 @@ void display_page_fire(const bool newPage) {
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
       displayButton.fillSprite(0);
       displayButton.drawRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 1);
-      displayButton.drawString(buttonAckText, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2);
+      displayButton.drawString(displayButtonAck, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2);
       displayButton.setBitmapColor(DISPLAY_BUTTON_COLOUR_GREY, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y);
       buttonFireAckActive = false;
@@ -889,8 +912,8 @@ void display_page_fire(const bool newPage) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
       displayButton.fillRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 0);
-      displayButton.drawString(buttonSilenceText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonSilenceText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonSilence1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonSilence2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_BLACK, TFT_WHITE);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_SILENCE_X, PAGE_FIRE_BUTTON_SILENCE_Y);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
@@ -898,8 +921,8 @@ void display_page_fire(const bool newPage) {
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
       displayButton.fillSprite(0);
       displayButton.drawRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 1);
-      displayButton.drawString(buttonSilenceText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonSilenceText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonSilence1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonSilence2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_SILENCE_X, PAGE_FIRE_BUTTON_SILENCE_Y);
       buttonFireSilenceActive = false;
@@ -912,16 +935,16 @@ void display_page_fire(const bool newPage) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
       displayButton.fillRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 0);
-      displayButton.drawString(buttonResetSmokeText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonResetSmokeText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetSmoke1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetSmoke2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_BLACK, TFT_WHITE);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_SMOKE_X, PAGE_FIRE_BUTTON_RESET_SMOKE_Y);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
       displayButton.fillSprite(0);
       displayButton.drawRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 1);
-      displayButton.drawString(buttonResetSmokeText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonResetSmokeText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetSmoke1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetSmoke2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_SMOKE_X, PAGE_FIRE_BUTTON_RESET_SMOKE_Y);
       buttonFireResetSmokeActive = false;
@@ -934,8 +957,8 @@ void display_page_fire(const bool newPage) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
       displayButton.fillRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 0);
-      displayButton.drawString(buttonResetCoText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonResetCoText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetCo1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetCo2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_BLACK, TFT_WHITE);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_CO_X, PAGE_FIRE_BUTTON_RESET_CO_Y);
     }
@@ -943,8 +966,8 @@ void display_page_fire(const bool newPage) {
       message_log(INFO, "put co button back");
       displayButton.fillSprite(0);
       displayButton.drawRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 1);
-      displayButton.drawString(buttonResetCoText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonResetCoText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetCo1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonResetCo2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_CO_X, PAGE_FIRE_BUTTON_RESET_CO_Y);
       buttonFireResetCoActive = false;
@@ -957,16 +980,16 @@ void display_page_fire(const bool newPage) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
       displayButton.fillRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 0);
-      displayButton.drawString(buttonAlarmTestText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonAlarmTestText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonAlarmTest1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonAlarmTest2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_BLACK, TFT_WHITE);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ALARM_TEST_X, PAGE_FIRE_BUTTON_ALARM_TEST_Y);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
       displayButton.fillSprite(0);
       displayButton.drawRoundRect(0, 0, DISPLAY_BUTTON_WIDTH, DISPLAY_BUTTON_HEIGHT, DISPLAY_BUTTON_RADIUS, 1);
-      displayButton.drawString(buttonAlarmTestText1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
-      displayButton.drawString(buttonAlarmTestText2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonAlarmTest1, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 - DISPLAY_LINE_INTERVAL / 2);
+      displayButton.drawString(fireButtonAlarmTest2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ALARM_TEST_X, PAGE_FIRE_BUTTON_ALARM_TEST_Y);
       buttonFireAlarmTestActive = false;
@@ -977,10 +1000,10 @@ void display_page_fire(const bool newPage) {
     display_draw_button_menu_active();
   }
 
-  displayValCol1.deleteSprite();
-  displayValCol2.deleteSprite();
-  displayValCol3.deleteSprite();
-  displayValCol4.deleteSprite();
+  fireValCol1.deleteSprite();
+  fireValCol2.deleteSprite();
+  fireValCol3.deleteSprite();
+  fireValCol4.deleteSprite();
 
 }
 

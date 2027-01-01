@@ -4,12 +4,12 @@
 
 #include <Arduino.h>
 #include "display.h"
-#include "pageConfigFire.h"
-#include "touch.h"
-#include "pageDisplay.h"
 #include "fire.h"
-#include "pageFire.h"
+#include "pageConfigFire.h"
+#include "pageDisplay.h"
 #include "pageDisplayUtilities.h"
+#include "pageFire.h"
+#include "touch.h"
 
 
 // ####################################################################################################
@@ -80,40 +80,39 @@
 // Constants
 // ####################################################################################################
 
-const char pageConfigFireHeaderText[]  = "Fire Alarm Configuration";
+const char pageConfigFireHeaderText[]            = "Fire Alarm Configuration";
 
-const char fCTab1Text[]                = "General";
-const char fCTab2Text[]                = "I/O";
-const char fCTab3Text[]                = "Settings";
+const char fireConfigTab1Text[]                  = "General";
+const char fireConfigTab2Text[]                  = "I/O";
+const char fireConfigTab3Text[]                  = "Settings";
 
-const char buttonAlarmFireText[]       = "Alm Fire";
-const char buttonAlarmCoText[]         = "Alm CO";
-const char buttonEnableText[]          = "Enable";
-const char buttonDisableText[]         = "Disable";
-const char buttonNoneText[]            = "None";
-const char buttonFaultText[]           = "Fault";
-const char buttonAlarmText[]           = "Alarm";
-const char buttonConfigFireResetText[] = "Reset";
-const char buttonOutput1Text[]         = "Outpt #1";
-const char buttonOutput2Text[]         = "Outpt #2";
-const char buttonConfigFireSaveText[]  = "Save";
+const char fireConfigButtonAlarmFireText[]       = "Alm Fire";
+const char fireConfigButtonAlarmCoText[]         = "Alm CO";
+const char fireConfigButtonEnableText[]          = "Enable";
+const char fireConfigButtonDisableText[]         = "Disable";
+const char fireConfigButtonNoneText[]            = "None";
+const char fireConfigButtonFaultText[]           = "Fault";
+const char fireConfigButtonAlarmText[]           = "Alarm";
+const char fireConfigButtonConfigFireResetText[] = "Reset";
+const char fireConfigButtonOutput1Text[]         = "Output #1";
+const char fireConfigButtonOutput2Text[]         = "Output #2";
 
-const char fireOption1aText[]          = "Smoke Detector";
-const char fireOption1bText[]          = "Auto-Verify";
-const char fireOption2aText[]          = "Station Initiated";
-const char fireOption2bText[]          = "Silence";
-const char fireOption3aText[]          = "All Alarms On";
-const char fireOption3bText[]          = "Fire Detected";
-const char fireOption4aText[]          = "All Alarms On";
-const char fireOption4bText[]          = "CO Detected";
-const char fireOption5aText[]          = "Input";
-const char fireOption5bText[]          = "#1";
-const char fireOption6aText[]          = "Input";
-const char fireOption6bText[]          = "#2";
-const char fireOption7aText[]          = "Output";
-const char fireOption7bText[]          = "#1";
-const char fireOption8aText[]          = "Output";
-const char fireOption8bText[]          = "#2";
+const char fireConfigOption1aText[]              = "Smoke Detector";
+const char fireConfigOption1bText[]              = "Auto-Verify";
+const char fireConfigOption2aText[]              = "Station Initiated";
+const char fireConfigOption2bText[]              = "Silence";
+const char fireConfigOption3aText[]              = "All Alarms On";
+const char fireConfigOption3bText[]              = "Fire Detected";
+const char fireConfigOption4aText[]              = "All Alarms On";
+const char fireConfigOption4bText[]              = "CO Detected";
+const char fireConfigOption5aText[]              = "Input";
+const char fireConfigOption5bText[]              = "#1";
+const char fireConfigOption6aText[]              = "Input";
+const char fireConfigOption6bText[]              = "#2";
+const char fireConfigOption7aText[]              = "Output";
+const char fireConfigOption7bText[]              = "#1";
+const char fireConfigOption8aText[]              = "Output";
+const char fireConfigOption8bText[]              = "#2";
 
 
 // ####################################################################################################
@@ -155,14 +154,14 @@ void display_page_config_fire(const bool newPage) {
     displayPageTabPrev = displayPageTab;
 
     display_draw_header(pageConfigFireHeaderText);
-    display_draw_tabs(fCTab1Text,fCTab2Text,fCTab3Text,TABS_TWO_BUTTON);
+    display_draw_tabs(fireConfigTab1Text,fireConfigTab2Text,fireConfigTab3Text,TABS_TWO_BUTTON);
 
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
 
     display_draw_button_menu_inactive();
 
     if (displayPageTab != DISPLAY_PAGE_TAB_THREE) {
-      display_draw_button(buttonConfigFireSaveText,PAGE_CONFIG_FIRE_BUTTON_SAVE_X, PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_FIRE_BUTTON_SAVE_X, PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
     }
 
     fireSmokeAutoVerifyConfig         = fireSmokeAutoVerify;
@@ -200,20 +199,20 @@ void display_page_config_fire(const bool newPage) {
   if ((configFireSaveEnabled != configFireSaveEnabledDisplay) || newPage || newTab) {
     configFireSaveEnabledDisplay = configFireSaveEnabled;
     if (configFireSaveEnabledDisplay) {
-      display_draw_button(buttonConfigFireSaveText,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
     }
     else {
-      display_draw_button(buttonConfigFireSaveText,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
     }
   }
 
   if (buttonConfigFireSaveActive) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
-      display_draw_button(buttonConfigFireSaveText,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_ACTIVE);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
-      display_draw_button(buttonConfigFireSaveText,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_FIRE_BUTTON_SAVE_X,PAGE_CONFIG_FIRE_BUTTON_SAVE_Y,BUTTON_STATE_GREY);
       buttonConfigFireSaveActive = false;
     }
   }
@@ -221,13 +220,13 @@ void display_page_config_fire(const bool newPage) {
   if (buttonConfigFireResetActive) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
-      display_draw_button(buttonConfigFireResetText,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_ACTIVE);
+      display_draw_button(displayButtonReset,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_ACTIVE);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
       message_log(INFO, "Resetting fire controller");
       fire_controller_reset();
       buttonConfigFireResetActive = false;
-      display_draw_button(buttonConfigFireResetText,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button(displayButtonReset,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_INACTIVE);
     }
   }
 
@@ -260,47 +259,47 @@ void display_page_config_fire_tab_one(const bool newPage, const bool newTab) {
   if (newPage || newTab) {
 
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    display_config_labelh2(fireOption1aText, fireOption1bText, PAGE_CONFIG_FIRE_OPT_1_HEADER_X, PAGE_CONFIG_FIRE_OPT_1_HEADER_Y);
-    display_config_labelh2(fireOption2aText, fireOption2bText, PAGE_CONFIG_FIRE_OPT_2_HEADER_X, PAGE_CONFIG_FIRE_OPT_2_HEADER_Y);
-    display_config_labelh2(fireOption3aText, fireOption3bText, PAGE_CONFIG_FIRE_OPT_3_HEADER_X, PAGE_CONFIG_FIRE_OPT_3_HEADER_Y);
-    display_config_labelh2(fireOption4aText, fireOption4bText, PAGE_CONFIG_FIRE_OPT_4_HEADER_X, PAGE_CONFIG_FIRE_OPT_4_HEADER_Y);
+    display_config_labelh2(fireConfigOption1aText, fireConfigOption1bText, PAGE_CONFIG_FIRE_OPT_1_HEADER_X, PAGE_CONFIG_FIRE_OPT_1_HEADER_Y);
+    display_config_labelh2(fireConfigOption2aText, fireConfigOption2bText, PAGE_CONFIG_FIRE_OPT_2_HEADER_X, PAGE_CONFIG_FIRE_OPT_2_HEADER_Y);
+    display_config_labelh2(fireConfigOption3aText, fireConfigOption3bText, PAGE_CONFIG_FIRE_OPT_3_HEADER_X, PAGE_CONFIG_FIRE_OPT_3_HEADER_Y);
+    display_config_labelh2(fireConfigOption4aText, fireConfigOption4bText, PAGE_CONFIG_FIRE_OPT_4_HEADER_X, PAGE_CONFIG_FIRE_OPT_4_HEADER_Y);
 
   }
 
   if (fireSmokeAutoVerifyConfig) {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_1_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireStationInitiatedSilenceConfig) {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_2_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireAlarmAllFireConfig) {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_3_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireAlarmAllCoConfig) {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonDisableText, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
-    display_config_button(buttonEnableText,  PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonDisableText, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_1_Y, BUTTON_MODE_ACTIVE,   ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonEnableText,  PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_X, PAGE_CONFIG_FIRE_OPT_4_BUTTON_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
 }
@@ -316,99 +315,99 @@ void display_page_config_fire_tab_two(const bool newPage, const bool newTab) {
 
     tft.setTextColor(TFT_WHITE, TFT_BLACK);
 
-    display_config_label2(fireOption5aText, fireOption5bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_1_Y);
-    display_config_label2(fireOption6aText, fireOption6bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_2_Y);
-    display_config_label2(fireOption7aText, fireOption7bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_3_Y);
-    display_config_label2(fireOption8aText, fireOption8bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_4_Y);
+    display_config_label2(fireConfigOption5aText, fireConfigOption5bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_1_Y);
+    display_config_label2(fireConfigOption6aText, fireConfigOption6bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_2_Y);
+    display_config_label2(fireConfigOption7aText, fireConfigOption7bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_3_Y);
+    display_config_label2(fireConfigOption8aText, fireConfigOption8bText, DISPLAY_CONFIG_LINE_START_X, DISPLAY_CONFIG_OPT_4_Y);
 
   }
 
   if (fireIoModeConfig[0] & (1 << FIRE_IO_MODE_OUTPUT1)) {
-    display_config_button(buttonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[0] & (1 << FIRE_IO_MODE_OUTPUT2)) {
-    display_config_button(buttonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[0] & (1 << FIRE_IO_MODE_FAULT)) {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[0] & (1 << FIRE_IO_MODE_ALARM_FIRE)) {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_1_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireIoModeConfig[1] & (1 << FIRE_IO_MODE_OUTPUT1)) {
-    display_config_button(buttonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput1Text, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[1] & (1 << FIRE_IO_MODE_OUTPUT2)) {
-    display_config_button(buttonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonOutput2Text, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[1] & (1 << FIRE_IO_MODE_FAULT)) {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[1] & (1 << FIRE_IO_MODE_ALARM_FIRE)) {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_4_X, DISPLAY_CONFIG_OPT_2_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireIoModeConfig[2] & (1 << FIRE_IO_MODE_FAULT)) {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[2] & (1 << FIRE_IO_MODE_ALARM_FIRE)) {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[2] & (1 << FIRE_IO_MODE_ALARM_CO)) {
-    display_config_button(buttonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_3_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
   if (fireIoModeConfig[3] & (1 << FIRE_IO_MODE_FAULT)) {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonFaultText, DISPLAY_CONFIG_BUTTON_1_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[3] & (1 << FIRE_IO_MODE_ALARM_FIRE)) {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmFireText, DISPLAY_CONFIG_BUTTON_2_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
   if (fireIoModeConfig[3] & (1 << FIRE_IO_MODE_ALARM_CO)) {
-    display_config_button(buttonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_ACTIVE, ARROW_MODE_NONE);
   }
   else {
-    display_config_button(buttonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
+    display_config_button(fireConfigButtonAlarmCoText, DISPLAY_CONFIG_BUTTON_3_X, DISPLAY_CONFIG_OPT_4_Y, BUTTON_MODE_INACTIVE, ARROW_MODE_NONE);
   }
 
 }
@@ -476,7 +475,7 @@ void display_page_config_fire_tab_three(const bool newPage, const bool newTab) {
     }
     tft.drawString(valueFormatted, PAGE_CONFIG_FIRE_SETTINGS_2_X, PAGE_CONFIG_FIRE_SETTINGS_4_Y);
 
-    display_draw_button(buttonConfigFireResetText,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_INACTIVE);
+    display_draw_button(displayButtonReset,PAGE_CONFIG_FIRE_BUTTON_RESET_X,PAGE_CONFIG_FIRE_BUTTON_RESET_Y,BUTTON_STATE_INACTIVE);
 
   }
 

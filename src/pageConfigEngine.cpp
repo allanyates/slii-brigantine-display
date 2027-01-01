@@ -5,7 +5,6 @@
 #include <Arduino.h>
 #include "display.h"
 #include "pageConfigEngine.h"
-#include "pageEngine.h"
 #include "pageDisplay.h"
 #include "touch.h"
 #include "engine.h"
@@ -135,7 +134,6 @@ const char configEngineButtonM1Text[]            = "1";
 const char configEngineButtonM10Text[]           = "10";
 const char configEngineButtonM100Text[]          = "100";
 const char pageConfigEngineHeaderText[]          = "Engine & Generator Configuration";
-const char configEngineButtonSaveText[]          = "Save";
 const char configEngineEngAltPolesText[]         = "Engine Alternator Poles:";
 const char configEngineEngAltPulleyRatioText[]   = "Engine Alternator Pulley Ratio:";
 const char configEngineGenAltTemperatureText[]   = "Generator Alternator Temperature:";
@@ -217,19 +215,19 @@ void display_page_config_engine(const bool newPage) {
   if ((pageConfigEngineSaveEnabled != pageConfigEngineSaveEnabledDisplay) || newPage || newTab) {
     pageConfigEngineSaveEnabledDisplay = pageConfigEngineSaveEnabled;
     if (pageConfigEngineSaveEnabled) {
-      display_draw_button(configEngineButtonSaveText,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_INACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
-      display_draw_button(configEngineButtonSaveText,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_GREY);
     }
   }
   if (pageConfigEngineButtonSaveActive) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
-      display_draw_button(configEngineButtonSaveText,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_ACTIVE);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_ACTIVE);
     }
     if (millis() > (buttonMillis + DISPLAY_BUTTON_FEEDBACK_DELAY_MS)) {
-      display_draw_button(configEngineButtonSaveText,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_GREY);
+      display_draw_button(displayButtonSave,PAGE_CONFIG_ENGINE_SAVE_X,PAGE_CONFIG_ENGINE_SAVE_Y,BUTTON_STATE_GREY);
       pageConfigEngineButtonSaveActive = false;
     }
   }
@@ -281,7 +279,7 @@ void display_page_PAGE_CONFIG_ENGINE_tab_one(const bool newPage, const bool newT
     tft.drawLine(PAGE_CONFIG_ENGINE_HM_LINE_7_START_X, PAGE_CONFIG_ENGINE_HM_LINE_7_START_Y,
                  PAGE_CONFIG_ENGINE_HM_LINE_7_END_X,   PAGE_CONFIG_ENGINE_HM_LINE_7_END_Y,   TFT_WHITE);
 
-    display_draw_button(configEngineButtonSaveText, PAGE_CONFIG_ENGINE_SAVE_X, PAGE_CONFIG_ENGINE_SAVE_Y, BUTTON_STATE_GREY);
+    display_draw_button(displayButtonSave, PAGE_CONFIG_ENGINE_SAVE_X, PAGE_CONFIG_ENGINE_SAVE_Y, BUTTON_STATE_GREY);
 
     pageConfigEngineSaveEnabled      = false;
     pageConfigEngineButtonM0Active   = false;

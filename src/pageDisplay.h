@@ -173,6 +173,10 @@ const char displayValueNone[]     = "None";
 const char displayValueOnline[]   = "Online";
 const char displayValueOffline[]  = "Offline";
 
+const char displayButtonSave[]    = "Save";
+const char displayButtonReset[]   = "Reset";
+const char displayButtonMenu[]    = "Menu";
+
 
 // ####################################################################################################
 // External Global Variables
@@ -192,7 +196,7 @@ extern bool         displayPageTaskCreated;
 // Function Prototypes
 // ####################################################################################################
 
-void display_page_configure(void);
+void display_page_configure  (void);
 void display_page_task_create(void);
 
 

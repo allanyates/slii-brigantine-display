@@ -3,14 +3,14 @@
 // ####################################################################################################
 
 #include <Arduino.h>
-#include "display.h"
-#include "pageDisplayUtilities.h"
-#include "fire.h"
-#include "pageDisplay.h"
-#include "engine.h"
-#include "pageConfigEngine.h"
-#include "pageMenu.h"
 #include <TFT_eSPI.h>
+#include "display.h"
+#include "engine.h"
+#include "fire.h"
+#include "pageConfigEngine.h"
+#include "pageDisplay.h"
+#include "pageDisplayUtilities.h"
+
 
 // ####################################################################################################
 // Definitions
@@ -435,7 +435,7 @@ void display_draw_tab_area_clear(void) {
 
 void display_draw_button_menu_inactive(void) {
 
-  display_draw_button(buttonMenuText,DISPLAY_BUTTON_MENU_X,DISPLAY_BUTTON_MENU_Y,BUTTON_STATE_INACTIVE);
+  display_draw_button(displayButtonMenu,DISPLAY_BUTTON_MENU_X,DISPLAY_BUTTON_MENU_Y,BUTTON_STATE_INACTIVE);
 
 }
 
@@ -448,7 +448,7 @@ void display_draw_button_menu_active(void) {
 
   if (!buttonActiveDisplay) {
     buttonActiveDisplay = true;
-    display_draw_button(buttonMenuText,DISPLAY_BUTTON_MENU_X,DISPLAY_BUTTON_MENU_Y,BUTTON_STATE_ACTIVE);
+    display_draw_button(displayButtonMenu,DISPLAY_BUTTON_MENU_X,DISPLAY_BUTTON_MENU_Y,BUTTON_STATE_ACTIVE);
   }
 }
 

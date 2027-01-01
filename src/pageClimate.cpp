@@ -22,6 +22,7 @@ const char climateCol3Header[]          = "Temperature";
 const char climateCol4Header[]          = "Humidity";
 const char climateHeaderText[]          = "Climate";
 const char climateFireControllerLabel[] = "Fire Controller:";
+const char climateCol0MaxValue[]        = "Midship Mess";
 
 
 // ####################################################################################################
@@ -56,10 +57,11 @@ static TFT_eSprite climateValCol4 = TFT_eSprite(&tft);
 
 void display_page_climate_configure(void) {
 
+  uint8_t i;
+
   message_log(INFO, "Configuring display page climate...");
 
   tft.setFreeFont(DISPLAY_FONT);
-  climateCol0Width                 = tft.textWidth(climateCol0Header);
   climateCol1Width                 = tft.textWidth(climateCol1Header);
   climateCol2Width                 = tft.textWidth(climateCol2Header);
   climateCol3Width                 = tft.textWidth(climateCol3Header);
@@ -90,6 +92,14 @@ void display_page_climate_configure(void) {
   climateValCol4.createSprite(climateCol4Width, DISPLAY_FONT_HEIGHT);
   climateValCol4.setTextDatum(TR_DATUM);
   climateValCol4.setFreeFont(DISPLAY_FONT);
+
+  climateCol0Width = 0;
+  for (i = 0; i < STATION_COUNT; i++) {
+    tft.setFreeFont(DISPLAY_FONT);
+    if (tft.textWidth(STATION_SHORT_NAMES[i]) > climateCol0Width) {
+      climateCol0Width = tft.textWidth(STATION_SHORT_NAMES[i]);
+    }
+  }
 
   message_log(INFO, "...Display page climate configuration complete");
 

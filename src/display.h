@@ -25,7 +25,7 @@
 // ####################################################################################################
 
 #define LOG_BUF_LEN                   120
-#define LOG_MSG_SIZE                  150
+#define LOG_MSG_SIZE                  170
 #define DISPLAY_TIMEOUT_OFF           0
 #define DISPLAY_TIMEOUT_60S           60
 #define DISPLAY_TIMEOUT_5M            300
