@@ -106,6 +106,7 @@
 #include "logStore.h"
 #include <esp32Info.h>           // Libraries/Esp32Info
 #include "touch.h"
+#include "pagefire.h"
 
 
 // ####################################################################################################
@@ -435,6 +436,7 @@ void setup() {
   page_clock_configure();
   fire_configure();
   display_page_configure();
+  display_page_fire_configure();
   
   if (clockMode == CLOCK_MASTER) {
     activity_log_configure();
