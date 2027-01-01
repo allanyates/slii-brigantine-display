@@ -82,7 +82,6 @@
 #include <Adafruit_MCP23X08.h>
 #include <Adafruit_PCF8574.h>
 #include <ESP32Time.h>           // https://github.com/fbiego/ESP32Time
-#include <printHelpers.h>        // https://github.com/RobTillaart/printHelpers
 #include <TFT_eSPI.h>
 #include <RTClib.h>             // https://github.com/adafruit/RTClib
 #include "Free_Fonts.h"
