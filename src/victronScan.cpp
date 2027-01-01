@@ -7,6 +7,7 @@
 #include "pageReport.h"
 #include "wifiDisplay.h"
 #include "victronScan.h"
+#include "victronLocate.h"
 
 #define SCAN_MAX_DEVICES  32
 #define SCAN_LAST_UNIT    247                  // Highest Modbus unit ID
@@ -317,6 +318,10 @@ void victron_scan_report(void) {
   }
   else {
     report_line(TFT_RED, "CCGX: not connected%s", (WiFi.status() == WL_CONNECTED) ? "" : " (no station Wi-Fi)");
+    uint8_t host = victron_locate_progress();
+    if (host) {
+      report_line(TFT_YELLOW, "Searching network for CCGX... %u of 254", host);
+    }
     if (link.ever) {
       report_time(link.connectedAt, when, sizeof(when));
       report_line(TFT_WHITE, "Last connected at %s", when);

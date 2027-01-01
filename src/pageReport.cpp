@@ -83,7 +83,8 @@ void report_duration(const uint32_t seconds, char *text, const size_t size) {
 
 static void report_page(const bool newPage, const char *title, const char *testLabel,
                         void (*request)(void), void (*build)(void), void (*button)(void) = NULL,
-                        void (*second)(void) = NULL, const char *secondLabel = "Up") {
+                        void (*second)(void) = NULL, const char *secondLabel = "Up",
+                        void (*third)(void) = NULL, const char *thirdLabel = "Down") {
 
   bool redraw = newPage;
 
@@ -103,7 +104,7 @@ static void report_page(const bool newPage, const char *title, const char *testL
     display_draw_button_menu_inactive();
     display_draw_button(testLabel, REPORT_TEST_X, DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
     display_draw_button(secondLabel, REPORT_UP_X,   DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
-    display_draw_button("Down",    REPORT_DOWN_X, DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
+    display_draw_button(thirdLabel, REPORT_DOWN_X, DISPLAY_BUTTON_MENU_Y, BUTTON_STATE_INACTIVE);
     request();                                       // Fresh results each visit
   }
 
@@ -128,6 +129,10 @@ static void report_page(const bool newPage, const char *title, const char *testL
   }
   else if (command == REPORT_UP) {
     reportTop = (reportTop > (REPORT_ROWS - 1)) ? reportTop - (REPORT_ROWS - 1) : 0;
+  }
+  else if ((command == REPORT_DOWN) && third) {
+    third();
+    reportTop = 0;
   }
   else if (command == REPORT_DOWN) {
     if ((reportTop + REPORT_ROWS) < reportCount) {
@@ -169,7 +174,8 @@ void display_page_update(const bool newPage) {
   report_page(newPage, "Firmware Update", master ? "Slaves" : "-",
               master ? ota_check_request : +[]() {}, ota_report,
               master ? ota_push_request  : +[]() {},
-              master ? ota_fire_request  : +[]() {}, master ? "Fire" : "-");
+              master ? ota_fire_request  : +[]() {}, master ? "Fire" : "-",
+              master ? ota_station_request : +[]() {}, master ? "Stations" : "-");
 }
 
 

@@ -80,10 +80,8 @@
 #include <Adafruit_seesaw.h>
 #include <Adafruit_ADS1X15.h>
 #include <Adafruit_MCP23X08.h>
-#include <Adafruit_TSC2007.h>
 #include <Adafruit_PCF8574.h>
 #include <ESP32Time.h>           // https://github.com/fbiego/ESP32Time
-#include <CRC32.h>               // https://github.com/RobTillaart/CRC
 #include <printHelpers.h>        // https://github.com/RobTillaart/printHelpers
 #include <TFT_eSPI.h>
 #include <RTClib.h>             // https://github.com/adafruit/RTClib

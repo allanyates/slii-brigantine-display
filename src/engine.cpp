@@ -3,7 +3,6 @@
 // ####################################################################################################
 
 #include <Arduino.h>
-#include <CRC32.h>               // https://github.com/RobTillaart/CRC
 #include <TFT_eSPI.h>
 #include <Preferences.h>
 #include "Free_Fonts.h"

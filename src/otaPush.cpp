@@ -23,13 +23,16 @@
 #define RELEASES_URL     "https://api.github.com/repos/allanyates/slii-brigantine-binaries/releases?per_page=10"
 #define FIRE_ASSET       "fire_controller.bin"
 #define FIRE_KIND        "fire-controller"
+#define STATION_ASSET    "fire_station.bin"
+#define STATION_KIND     "fire-station"
+#define STATION_WAIT_MS  600000
 #define OTA_CHUNK        1460
 #define OTA_CONFIRM_MS   10000
 #define OTA_RESTART_MS   10000       // Let a device go down before asking for it
 #define OTA_RETURN_MS    90000       // Then allow this long for it to come back
 #define IMAGE_MAX        0x1F0000    // Size of an application slot
 
-typedef enum { JOB_CHECK, JOB_SLAVES, JOB_FIRE } otaJob_t;
+typedef enum { JOB_CHECK, JOB_SLAVES, JOB_FIRE, JOB_STATIONS } otaJob_t;
 
 typedef struct {
   char     ip[16];
@@ -58,6 +61,7 @@ static otaDevice_t    otaDevice[HOSTINFO_MAX];
 static uint8_t        otaDevices;
 static release_t      release;
 static char           releaseStatus[64];
+static char           stationStatus[500];         // From the fire controller, lines split by ';'
 static volatile bool  otaBusy;
 static otaJob_t       otaJob;
 static otaJob_t       armedJob;
@@ -101,7 +105,7 @@ static void github_headers(HTTPClient &http, const char *accept) {
 
 
 // The newest release that carries the fire controller image
-static void github_latest(void) {
+static void github_latest(const char *wanted) {
 
   release = {};
   if (!strlen(SECRET_GITHUB_TOKEN)) {
@@ -141,13 +145,13 @@ static void github_latest(void) {
       snprintf(releaseStatus, sizeof(releaseStatus), "Bad reply from GitHub");
     }
     else {
-      snprintf(releaseStatus, sizeof(releaseStatus), "No release has " FIRE_ASSET);
+      snprintf(releaseStatus, sizeof(releaseStatus), "No release has %s", wanted);
       for (JsonObject item : doc.as<JsonArray>()) {
         if (item["draft"].as<bool>()) {
           continue;
         }
-        for (JsonObject asset : item["assets"].as<JsonArray>()) {
-          if (!release.size && !strcmp(asset["name"] | "", FIRE_ASSET)) {
+		JsonArray assets = item["assets"];
+		for (JsonObject asset : assets) {          if (!release.size && !strcmp(asset["name"] | "", wanted)) {
             snprintf(release.tag,    sizeof(release.tag),    "%s", item["tag_name"] | "");
             snprintf(release.url,    sizeof(release.url),    "%s", asset["url"]     | "");
             snprintf(release.digest, sizeof(release.digest), "%s", asset["digest"]  | "");
@@ -218,7 +222,7 @@ static bool github_fetch(uint8_t *data) {
 
 
 // Complete, unaltered, and really built for the fire controller
-static const char *image_check(const uint8_t *data) {
+static const char *image_check(const uint8_t *data, const char *kind) {
 
   if (!strncmp(release.digest, "sha256:", 7)) {
     uint8_t hash[32];
@@ -234,9 +238,9 @@ static const char *image_check(const uint8_t *data) {
 
   // Built at run time, so this firmware does not itself contain the fire controller marker
   char marker[40];
-  snprintf(marker, sizeof(marker), "%s%s", "BRIG-IMAGE:", FIRE_KIND);
+  snprintf(marker, sizeof(marker), "%s%s", "BRIG-IMAGE:", kind);
   if ((data[0] != 0xE9) || !memmem(data, release.size, marker, strlen(marker))) {
-    return "Not a fire controller image";
+    return "Wrong kind of image";
   }
   return NULL;
 
@@ -403,9 +407,74 @@ static void ota_send_all(const source_t &image, const bool send) {
 }
 
 
-static void ota_fire(void) {
+// Give the image to the fire controller, then follow its progress with the stations
+static void ota_stations(const source_t &image) {
 
-  github_latest();
+  static uint8_t buffer[OTA_CHUNK];
+  char           nonce[17], md5[33];
+  bool           isFire;
+  const char    *ip = NULL;
+
+  snprintf(stationStatus, sizeof(stationStatus), "Looking for the fire controller");
+  for (int8_t i = 0; (i <= hostInfoPtr) && !ip; i++) {
+    WiFiClient client;
+    if (ota_greet(client, hostInfo[i].ipStr, nonce, md5, isFire) && isFire) {
+      ip = hostInfo[i].ipStr;
+    }
+  }
+  WiFiClient client;
+  if (!ip || !ota_greet(client, ip, nonce, md5, isFire) || !isFire) {
+    snprintf(stationStatus, sizeof(stationStatus), "Fire controller not found");
+    return;
+  }
+
+  client.printf("%lu %s %s station\n", (unsigned long)image.size, image.md5.c_str(),
+                brigota::sign(SECRET_OTA_KEY, String(nonce) + image.size + image.md5 + "station").c_str());
+  String reply = brigota::readLine(client);
+  if (reply == "GO") {
+    snprintf(stationStatus, sizeof(stationStatus), "Sending to the fire controller");
+    for (uint32_t offset = 0; offset < image.size; ) {
+      size_t n = min((uint32_t)OTA_CHUNK, image.size - offset);
+      memcpy(buffer, image.data + offset, n);
+      if (client.write(buffer, n) != n) {
+        break;
+      }
+      offset += n;
+    }
+    reply = brigota::readLine(client);
+  }
+  client.stop();
+  if (reply != "OK") {
+    snprintf(stationStatus, sizeof(stationStatus), "%s", reply.length() ? reply.c_str() : "No reply");
+    return;
+  }
+
+  uint32_t start = millis();
+  while ((millis() - start) < STATION_WAIT_MS) {
+    vTaskDelay(pdMS_TO_TICKS(3000));
+    WiFiClient poll;
+    char       tag[8], kind[40];
+    int        at = 0;
+    if (!poll.connect(ip, brigota::PORT, 3000)) {
+      continue;
+    }
+    String line = brigota::readLine(poll);
+    poll.stop();
+    if ((sscanf(line.c_str(), "%7s %16s %32s %39s %n", tag, nonce, md5, kind, &at) >= 4) && at) {
+      snprintf(stationStatus, sizeof(stationStatus), "%s", line.c_str() + at);
+      if (line.substring(at).startsWith("Done") || line.substring(at).startsWith("Stopped") ||
+          line.substring(at).startsWith("Failed")) {
+        return;
+      }
+    }
+  }
+
+}
+
+
+static void ota_fire(const bool stations) {
+
+  github_latest(stations ? STATION_ASSET : FIRE_ASSET);
   if (!release.size) {
     return;
   }
@@ -420,7 +489,8 @@ static void ota_fire(void) {
   }
 
   snprintf(releaseStatus, sizeof(releaseStatus), "Downloading %s...", release.tag);
-  const char *problem = github_fetch(data) ? image_check(data) : "Download failed";
+  const char *problem = github_fetch(data) ? image_check(data, stations ? STATION_KIND : FIRE_KIND)
+                                           : "Download failed";
   if (problem) {
     snprintf(releaseStatus, sizeof(releaseStatus), "%s", problem);
   }
@@ -432,8 +502,14 @@ static void ota_fire(void) {
     }
     md5.calculate();
     const source_t image = { release.size, md5.toString(), data, true };
-    snprintf(releaseStatus, sizeof(releaseStatus), "Fire controller: release %s", release.tag);
-    ota_send_all(image, true);
+    snprintf(releaseStatus, sizeof(releaseStatus), "%s: release %s",
+             stations ? "Fire stations" : "Fire controller", release.tag);
+    if (stations) {
+      ota_stations(image);
+    }
+    else {
+      ota_send_all(image, true);
+    }
   }
   free(data);
 
@@ -442,14 +518,14 @@ static void ota_fire(void) {
 
 static void ota_master_task(void *parameter) {
 
-  if (otaJob == JOB_FIRE) {
-    ota_fire();
+  if ((otaJob == JOB_FIRE) || (otaJob == JOB_STATIONS)) {
+    ota_fire(otaJob == JOB_STATIONS);
   }
   else {
     const source_t own = { brigota::runningImage().size, brigota::runningImage().md5, NULL, false };
     ota_send_all(own, otaJob == JOB_SLAVES);
     if (otaJob == JOB_CHECK) {
-      github_latest();
+      github_latest(FIRE_ASSET);
     }
   }
   otaBusy = false;
@@ -465,6 +541,9 @@ static void ota_start(const otaJob_t job) {
   }
   otaBusy = true;
   otaJob  = job;
+  if (job != JOB_STATIONS) {
+    stationStatus[0] = 0;
+  }
   if (xTaskCreatePinnedToCore(ota_master_task, "OtaPush", 12288, NULL, 1, NULL, 1) != pdPASS) {
     otaBusy = false;
   }
@@ -500,6 +579,7 @@ void ota_check_request(void) {
 
 void ota_push_request(void) { ota_press(JOB_SLAVES); }
 void ota_fire_request(void) { ota_press(JOB_FIRE); }
+void ota_station_request(void) { ota_press(JOB_STATIONS); }
 
 
 void ota_report(void) {
@@ -518,8 +598,17 @@ void ota_report(void) {
   }
   report_line(TFT_LIGHTGREY, "%s", releaseStatus);
   if (ota_is_armed()) {
-    report_line(TFT_ORANGE, (armedJob == JOB_FIRE) ? "Press Fire again to update the fire controller"
-                                                   : "Press Slaves again to update the slaves");
+    report_line(TFT_ORANGE, (armedJob == JOB_FIRE)     ? "Press Fire again to update the fire controller"
+                          : (armedJob == JOB_STATIONS) ? "Press Stations again to update the stations"
+                                                       : "Press Slaves again to update the slaves");
+  }
+  if (stationStatus[0]) {                    // In place of the device list, to fit the page
+    for (const char *line = stationStatus; line; ) {
+      const char *end = strchr(line, ';');
+      report_line(TFT_WHITE, "%.*s", (int)(end ? end - line : strlen(line)), line);
+      line = end ? end + 1 : NULL;
+    }
+    return;
   }
   if (!otaDevices) {
     report_line(TFT_LIGHTGREY, "No devices have reported in yet");

@@ -4,7 +4,6 @@
 
 #include <Arduino.h>
 #include <errno.h>
-#include <CRC32.h>               // https://github.com/RobTillaart/CRC
 #include "display.h"
 #include "power.h"
 #include "pageDisplayUtilities.h"
@@ -13,6 +12,7 @@
 #include "activityLog.h"
 #include "pageDisplay.h"
 #include "victronScan.h"
+#include "victronLocate.h"
 #include "secrets.h"
 
 
@@ -236,47 +236,6 @@ static void victron_store(const uint16_t address, const float value, const bool 
 
 
 // ####################################################################################################
-// Find Victron CCGX from a list of possible IP addresses
-// ####################################################################################################
-
-bool find_victron_ccgx(IPAddress *ccgxIpAddr) {
-
-  char  logBuf[LOG_BUF_LEN];
-  bool  connected;
-
-  IPAddress victronIPs[] = {
-    IPAddress(SECRET_VICTRON_IP_ADDRESS_DEV),
-    IPAddress(SECRET_VICTRON_IP_ADDRESS_PROD)
-  };
-
-  for (const IPAddress &ip : victronIPs) {
-
-    WiFiClient client;
-
-    snprintf(logBuf, sizeof(logBuf),"Checking for Victron Modbus port %s:%d...",ip.toString().c_str(),VICTRON_MODBUS_TCP_PORT);
-    message_log(INFO, logBuf);
-
-    connected = client.connect(ip,VICTRON_MODBUS_TCP_PORT,TCP_TIMEOUT_MS);
-
-    client.stop();
-
-    if (connected) {
-      snprintf(logBuf, sizeof(logBuf),"...Victron CCGX Modbus found at %s",ip.toString().c_str());
-      message_log(INFO, logBuf);
-      *ccgxIpAddr = ip;
-      return true;
-    }
-
-    message_log(INFO,"...Victron device not found");
-
-  }
-
-  return false;
-
-}
-
-
-// ####################################################################################################
 // Read from Victron CCGX via Modbux TCP
 // ####################################################################################################
 
@@ -302,9 +261,10 @@ static void victron_poll(void) {
 
     modbusTCPClient.setTimeout(VICTRON_TIMEOUT_MS);
 
-    // Check if an expected server is listening on the Modbus port
-    if (!find_victron_ccgx(&serverCcgx)) {
-      message_log(WARN, "No Victron server found listening on 502/TCP");
+    // Where is the CCGX? Found by its MQTT broker; false while still looking
+    if (!victron_locate(&serverCcgx)) {
+      powerCtx.active = false;
+      power_invalidate_values();
       return;
     }
     if (!modbusTCPClient.begin(serverCcgx)) {
