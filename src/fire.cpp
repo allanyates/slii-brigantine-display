@@ -3,13 +3,13 @@
 // ####################################################################################################
 
 #include <Arduino.h>
-#include "display.h"
+#include <WiFiMulti.h>
 #include "activityLog.h"
+#include "display.h"
 #include "fire.h"
-#include "pageDisplayUtilities.h"
 #include "modbusServer.h"
 #include "pageDisplay.h"
-#include <WiFiMulti.h>
+#include "pageDisplayUtilities.h"
 
 
 // ####################################################################################################
@@ -30,7 +30,6 @@ const char* enbDisText[] = {
   "Enable"
 };
 
-const char displayValueStatusFail[] = "Offline";
 // https://xbm.jazzychad.net/
 const unsigned char bitmapCheckmark[] = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0xc0, 0x00, 0xe0,

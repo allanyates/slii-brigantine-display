@@ -29,7 +29,6 @@
 // Constants
 // ####################################################################################################
 
-extern const char           displayValueStatusFail[];
 extern const unsigned char  bitmapCheckmark[];
 
 

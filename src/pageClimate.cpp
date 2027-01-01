@@ -68,10 +68,17 @@ void display_page_climate_configure(void) {
   climateCol4Width                 = tft.textWidth(climateCol4Header);
   climateFireControllerStatusWidth = tft.textWidth(climateFireControllerLabel) + 5;
 
-  climateCol1X = climateCol0Width + DISPLAY_HEADER_X_INTERVAL;
-  climateCol2X = climateCol1X     + climateCol1Width           + DISPLAY_HEADER_X_INTERVAL;
-  climateCol3X = climateCol2X     + climateCol2Width           + DISPLAY_HEADER_X_INTERVAL;
-  climateCol4X = climateCol3X     + climateCol3Width           + DISPLAY_HEADER_X_INTERVAL;
+  climateCol0Width = 0;
+  for (i = 0; i < STATION_COUNT; i++) {
+    tft.setFreeFont(DISPLAY_FONT);
+    if (tft.textWidth(STATION_SHORT_NAMES[i]) > climateCol0Width) {
+      climateCol0Width = tft.textWidth(STATION_SHORT_NAMES[i]);
+    }
+  }
+  climateCol1X = climateCol0Width                    + DISPLAY_HEADER_X_INTERVAL;
+  climateCol2X = climateCol1X     + climateCol1Width + DISPLAY_HEADER_X_INTERVAL;
+  climateCol3X = climateCol2X     + climateCol2Width + DISPLAY_HEADER_X_INTERVAL;
+  climateCol4X = climateCol3X     + climateCol3Width + DISPLAY_HEADER_X_INTERVAL;
 
   climateValCol1.setColorDepth(1);
   climateValCol1.createSprite(climateCol1Width, DISPLAY_FONT_HEIGHT);
@@ -92,14 +99,6 @@ void display_page_climate_configure(void) {
   climateValCol4.createSprite(climateCol4Width, DISPLAY_FONT_HEIGHT);
   climateValCol4.setTextDatum(TR_DATUM);
   climateValCol4.setFreeFont(DISPLAY_FONT);
-
-  climateCol0Width = 0;
-  for (i = 0; i < STATION_COUNT; i++) {
-    tft.setFreeFont(DISPLAY_FONT);
-    if (tft.textWidth(STATION_SHORT_NAMES[i]) > climateCol0Width) {
-      climateCol0Width = tft.textWidth(STATION_SHORT_NAMES[i]);
-    }
-  }
 
   message_log(INFO, "...Display page climate configuration complete");
 
@@ -170,7 +169,7 @@ void display_page_climate(const bool newPage) {
     }
     else {
       displayItem.fillSprite(0);
-      displayItem.drawString(displayValueStatusFail, 0, 0);
+      displayItem.drawString(displayValueOffline, 0, 0);
       displayItem.setBitmapColor(TFT_RED, TFT_BLACK);
       displayItem.pushSprite(climateFireControllerStatusWidth, DISPLAY_CONTROLLER_STATUS_VAL_Y);
     }

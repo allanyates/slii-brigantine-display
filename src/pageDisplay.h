@@ -165,17 +165,16 @@
 // Constants
 // ####################################################################################################
 
-const char displayValueDash[]     = "-";
-const char displayValueOpen[]     = "Open";
-const char displayButtonAck[]     = "Ack";
-const char displayValueFault[]    = "Fault";
-const char displayValueNone[]     = "None";
-const char displayValueOnline[]   = "Online";
-const char displayValueOffline[]  = "Offline";
-
-const char displayButtonSave[]    = "Save";
-const char displayButtonReset[]   = "Reset";
-const char displayButtonMenu[]    = "Menu";
+const char displayValueDash[]    = "-";
+const char displayValueOpen[]    = "Open";
+const char displayValueFault[]   = "Fault";
+const char displayValueNone[]    = "None";
+const char displayValueOnline[]  = "Online";
+const char displayValueOffline[] = "Offline";
+const char displayButtonSave[]   = "Save";
+const char displayButtonReset[]  = "Reset";
+const char displayButtonMenu[]   = "Menu";
+const char displayButtonAck[]    = "Ack";
 
 
 // ####################################################################################################

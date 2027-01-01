@@ -43,43 +43,37 @@
 // Constants
 // ####################################################################################################
 
-const char pageFireHeaderText[]        = "Fire Alarm";
-
-const char fireCol0Header[]            = "Location";
-const char fireCol1Header[]            = "Status";
-const char fireCol2Header[]            = "Smoke";
-const char fireCol3Header[]            = "CO";
-const char fireCol4Header[]            = "Heat";
-const char fireCol0MaxValue[]          = "Midship Mess";
-const char fireSilenceHeader[]         = "Silence:";
-const char fireAutoVerifyHeader[]      = "Auto Verify:";
-const char fireAlarmHeader[]           = "Alarm:";
-
-const char fireValueInstalled[]        = "Yes";
-const char fireValueAlarm[]            = "Alarm";
-const char fireValueSilenced[]         = "Silenced";
-const char fireValueStatusNorm[]       = "Online";
-const char fireValuePowerNorm[]        = "Online";
-const char fireValuePowerFail[]        = "Fault";
-const char fireValueVerify[]           = "Verify";
-const char fireValueSilence[]          = "Silence";
-
-const char fireSilenceTimerHeader[]    = "Silence: ";
-const char firePowerPrimaryHeader[]    = "Power Primary: ";
-const char firePowerAlternateHeader[]  = "Power Alternate: ";
-
-const char fireButtonAck[]             = "Ack";
-const char fireButtonSilence1[]        = "Silence";
-const char fireButtonSilence2[]        = "Smoke";
-const char fireButtonResetSmoke1[]     = "Reset";
-const char fireButtonResetSmoke2[]     = "Smoke";
-const char fireButtonResetCo1[]        = "Reset";
-const char fireButtonResetCo2[]        = "CO";
-const char fireButtonAlarmTest1[]      = "Alarm";
-const char fireButtonAlarmTest2[]      = "Test";
-
+const char pageFireHeaderText[]         = "Fire Alarm";
+const char fireCol0Header[]             = "Location";
+const char fireCol1Header[]             = "Status";
+const char fireCol2Header[]             = "Smoke";
+const char fireCol3Header[]             = "CO";
+const char fireCol4Header[]             = "Heat";
+const char fireCol0MaxValue[]           = "Midship Mess";
+const char fireSilenceHeader[]          = "Silence:";
+const char fireAutoVerifyHeader[]       = "Auto Verify:";
+const char fireAlarmHeader[]            = "Alarm:";
+const char fireValueInstalled[]         = "Yes";
+const char fireValueAlarm[]             = "Alarm";
+const char fireValueSilenced[]          = "Silenced";
+const char fireValueStatusNorm[]        = "Online";
+const char fireValuePowerNorm[]         = "Online";
+const char fireValuePowerFail[]         = "Fault";
+const char fireValueVerify[]            = "Verify";
+const char fireValueSilence[]           = "Silence";
+const char fireSilenceTimerHeader[]     = "Silence: ";
+const char firePowerPrimaryHeader[]     = "Power Primary: ";
+const char firePowerAlternateHeader[]   = "Power Alternate: ";
+const char fireButtonAck[]              = "Ack";
+const char fireButtonSilence1[]         = "Silence";
+const char fireButtonSilence2[]         = "Smoke";
+const char fireButtonResetSmoke1[]      = "Reset";
+const char fireButtonResetSmoke2[]      = "Smoke";
+const char fireButtonResetCo1[]         = "Reset";
+const char fireButtonResetCo2[]         = "CO";
+const char fireButtonAlarmTest1[]       = "Alarm";
+const char fireButtonAlarmTest2[]       = "Test";
 const char fireControllerStatusHeader[] = "Fire Controller: ";
-
 
 
 // ####################################################################################################
@@ -99,15 +93,15 @@ static status_t        fireStationSmokePrevDisplay[STATION_COUNT];
 static status_t        fireStationCoPrevDisplay[STATION_COUNT];
 static status_t        fireStationHeatPrevDisplay[STATION_COUNT];
 static bool            fireControllerStatusPrevDisplay;
-static bool            smokeActionEnablePrevDisplay;
-static bool            coActionEnablePrevDisplay;
+static bool            fireSmokeActionEnablePrevDisplay;
+static bool            fireCoActionEnablePrevDisplay;
 static fireTimer_t     fireAutoVerifyTimerPrevDisplay;
 static fireTimer_t     fireAlarmTimerPrevDisplay;
-static bool            buttonFireResetCoActive;
-static bool            buttonFireAlarmTestActive;
-static bool            buttonFireSilenceActive;
-static bool            buttonFireResetSmokeActive;
-static bool            buttonFireAckActive;
+static bool            fireButtonFireResetCoActive;
+static bool            fireButtonFireAlarmTestActive;
+static bool            fireButtonFireSilenceActive;
+static bool            fireButtonFireResetSmokeActive;
+static bool            fireButtonFireAckActive;
 static bool            buzzerOnPrevDisplay;
 static uint16_t        fireCol0Width;
 static uint8_t         fireCol1Width;
@@ -140,6 +134,11 @@ static uint8_t         firePowerAlternateWidth;
 void fire_config_button  (const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
 void fire_config_button  (const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
 void fire_config_button_2(const uint16_t x, const uint16_t y, const char *buttonText, const buttonMode_t buttonMode);
+void button_pressed_fire_alarm_test (void);
+void button_pressed_fire_reset_co   (void);
+void button_pressed_fire_reset_smoke(void);
+void button_pressed_fire_ack        (void);
+void button_pressed_fire_silence    (void);
 
 
 // ####################################################################################################
@@ -204,13 +203,6 @@ void display_page_fire_configure(void) {
     fireCol4Width = fireAlarmWidth;
   }
 
-  // Page One column start x position
-  fireCol1X = fireCol0Width + DISPLAY_HEADER_X_INTERVAL;
-  fireCol2X = fireCol1X + fireCol1Width + DISPLAY_HEADER_X_INTERVAL;
-  fireCol3X = fireCol2X + fireCol2Width + DISPLAY_HEADER_X_INTERVAL;
-  fireCol4X = fireCol3X + fireCol3Width + DISPLAY_HEADER_X_INTERVAL;
-  fireCol5X = fireCol4X + fireCol4Width + DISPLAY_HEADER_X_INTERVAL;
-
   fireCol0Width = 0;
   for (i = 0; i < STATION_COUNT; i++) {
     tft.setFreeFont(DISPLAY_FONT);
@@ -218,6 +210,13 @@ void display_page_fire_configure(void) {
       fireCol0Width = tft.textWidth(STATION_SHORT_NAMES[i]);
     }
   }
+
+  // Page One column start x position
+  fireCol1X = fireCol0Width                 + DISPLAY_HEADER_X_INTERVAL;
+  fireCol2X = fireCol1X     + fireCol1Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol3X = fireCol2X     + fireCol2Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol4X = fireCol3X     + fireCol3Width + DISPLAY_HEADER_X_INTERVAL;
+  fireCol5X = fireCol4X     + fireCol4Width + DISPLAY_HEADER_X_INTERVAL;
 
   fireValCol1.setColorDepth(1);
   fireValCol1.createSprite(fireCol1Width, DISPLAY_FONT_HEIGHT);
@@ -245,126 +244,6 @@ void display_page_fire_configure(void) {
   fireTimer.setFreeFont(DISPLAY_FONT);
 
   message_log(INFO, "...Display page fire configuration complete");
-
-}
-
-
-// ####################################################################################################
-// Fire Ack button pressed
-// ####################################################################################################
-
-void button_pressed_fire_ack(void) {
-
-  msgData_t msgData = {};
-
-  // Deactivate buzzer
-  buzzer_off();
-
-  // Send message to deactivate buzzer on other displays
-  msgData.msgType               = MSG_TYPE_BUZZER;
-  msgData.msgBuzzer.buzzerState = BUZZER_OFF;
-
-  brignet::send(msgData);
-
-}
-
-
-// ####################################################################################################
-// Fire Controller reset
-// ####################################################################################################
-
-void fire_controller_reset(void) {
-
-  msgData_t msgData = {};
-  char         logBuf[LOG_BUF_LEN];
-
-  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Controller Reset pressed", deviceLocationName);
-  activity_log(logBuf);
-
-  // Send message to deactivate buzzer on other displays
-  msgData.msgType                  = MSG_TYPE_RESET;
-  msgData.msgReset.resetController = true;
-
-  brignet::send(msgData);
-
-}
-
-
-// ####################################################################################################
-// Reset Smoke button pressed
-// ####################################################################################################
-
-void button_pressed_fire_reset_smoke(void) {
-
-  char logBuf[LOG_BUF_LEN];
-
-  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Smoke Reset pressed", deviceLocationName);
-  activity_log(logBuf);
-
-  message_log(INFO, "Fire reset smoke button pressed");
-  send_udp_to_fire_controller_button(BUTTON_TYPE_RESET_SMOKE);
-
-}
-
-
-// ####################################################################################################
-// Alarm test button pressed
-// ####################################################################################################
-
-void button_pressed_fire_alarm_test(void) {
-
-  char logBuf[LOG_BUF_LEN];
-
-  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Alarm Test pressed", deviceLocationName);
-  activity_log(logBuf);
-
-  message_log(INFO, "Fire reset alarm test button pressed");
-  buzzer_on();
-  send_udp_to_fire_controller_button(BUTTON_TYPE_ALARM_TEST);
-
-}
-
-
-// ####################################################################################################
-// Reset CO button pressed
-// ####################################################################################################
-
-void button_pressed_fire_reset_co(void) {
-
-  char logBuf[LOG_BUF_LEN];
-
-  snprintf(logBuf, sizeof(logBuf), "Display %s Fire CO Reset pressed", deviceLocationName);
-  activity_log(logBuf);
-
-  message_log(INFO, "Fire reset CO button pressed");
-  send_udp_to_fire_controller_button(BUTTON_TYPE_RESET_CO);
-
-}
-
-
-// ####################################################################################################
-// Silence button pressed
-// ####################################################################################################
-
-void button_pressed_fire_silence(void) {
-
-  msgData_t msgData = {};
-  char         logBuf[LOG_BUF_LEN];
-
-  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Silence pressed", deviceLocationName);
-  activity_log(logBuf);
-
-  message_log(INFO, "Fire silence button pressed");
-  send_udp_to_fire_controller_button(BUTTON_TYPE_SILENCE);
-
-  // Deactivate buzzer
-  buzzer_off();
-
-  // Send message to deactivate buzzer on other displays
-  msgData.msgType               = MSG_TYPE_BUZZER;
-  msgData.msgBuzzer.buzzerState = BUZZER_OFF;
-
-  brignet::send(msgData);
 
 }
 
@@ -424,10 +303,10 @@ void display_page_fire(const bool newPage) {
     fireAutoVerifyTimerActivePrevDisplay = false;
     fireAlarmTimerActivePrevDisplay      = false;
     buzzerOnPrevDisplay                  = false;
-      buttonFireResetSmokeActive  = false;
-      buttonFireResetCoActive     = false;
-      buttonFireSilenceActive     = false;
-      buttonFireAckActive         = false;
+    fireButtonFireResetSmokeActive       = false;
+    fireButtonFireResetCoActive          = false;
+    fireButtonFireSilenceActive          = false;
+    fireButtonFireAckActive              = false;
 
   }
 
@@ -472,15 +351,15 @@ void display_page_fire(const bool newPage) {
     }
   }
 
-  if ((smokeActionEnable != smokeActionEnablePrevDisplay) ||
-      (coActionEnable    != coActionEnablePrevDisplay)) {
+  if ((smokeActionEnable != fireSmokeActionEnablePrevDisplay) ||
+      (coActionEnable    != fireCoActionEnablePrevDisplay)) {
     forceStationUpdate = true;
   }
 
   if (newPage || forceStationUpdate) {
 
-    smokeActionEnablePrevDisplay = smokeActionEnable;
-    coActionEnablePrevDisplay    = coActionEnable;
+    fireSmokeActionEnablePrevDisplay = smokeActionEnable;
+    fireCoActionEnablePrevDisplay    = coActionEnable;
 
     // Silence Button
     if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
@@ -886,7 +765,7 @@ void display_page_fire(const bool newPage) {
 
 
   // Ack Button
-  if (buttonFireAckActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+  if (fireButtonFireAckActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
@@ -902,12 +781,12 @@ void display_page_fire(const bool newPage) {
       displayButton.drawString(displayButtonAck, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2);
       displayButton.setBitmapColor(DISPLAY_BUTTON_COLOUR_GREY, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ACK_X, PAGE_FIRE_BUTTON_ACK_Y);
-      buttonFireAckActive = false;
+      fireButtonFireAckActive = false;
     }
   }
 
   // Silence Button
-  if (buttonFireSilenceActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+  if (fireButtonFireSilenceActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
@@ -925,12 +804,12 @@ void display_page_fire(const bool newPage) {
       displayButton.drawString(fireButtonSilence2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_SILENCE_X, PAGE_FIRE_BUTTON_SILENCE_Y);
-      buttonFireSilenceActive = false;
+      fireButtonFireSilenceActive = false;
     }
   }
 
   // Reset Smoke Button
-  if (buttonFireResetSmokeActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+  if (fireButtonFireResetSmokeActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
@@ -947,12 +826,12 @@ void display_page_fire(const bool newPage) {
       displayButton.drawString(fireButtonResetSmoke2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_SMOKE_X, PAGE_FIRE_BUTTON_RESET_SMOKE_Y);
-      buttonFireResetSmokeActive = false;
+      fireButtonFireResetSmokeActive = false;
     }
   }
 
   // Reset CO Button
-  if (buttonFireResetCoActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+  if (fireButtonFireResetCoActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
@@ -970,12 +849,12 @@ void display_page_fire(const bool newPage) {
       displayButton.drawString(fireButtonResetCo2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_RESET_CO_X, PAGE_FIRE_BUTTON_RESET_CO_Y);
-      buttonFireResetCoActive = false;
+      fireButtonFireResetCoActive = false;
     }
   }
 
   // Alarm Test Button
-  if (buttonFireAlarmTestActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+  if (fireButtonFireAlarmTestActive && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
     if (!buttonActiveDisplay) {
       buttonActiveDisplay = true;
       displayButton.fillSprite(1);
@@ -992,7 +871,7 @@ void display_page_fire(const bool newPage) {
       displayButton.drawString(fireButtonAlarmTest2, DISPLAY_BUTTON_WIDTH / 2, DISPLAY_BUTTON_HEIGHT / 2 + DISPLAY_LINE_INTERVAL / 2);
       displayButton.setBitmapColor(TFT_WHITE, TFT_BLACK);
       displayButton.pushSprite(PAGE_FIRE_BUTTON_ALARM_TEST_X, PAGE_FIRE_BUTTON_ALARM_TEST_Y);
-      buttonFireAlarmTestActive = false;
+      fireButtonFireAlarmTestActive = false;
     }
   }
 
@@ -1030,7 +909,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       activity_log(logBuf);
       buttonMillis        = millis();
       buttonActiveDisplay = false;
-      buttonFireAckActive = true;
+      fireButtonFireAckActive = true;
       button_pressed_fire_ack();
       return;
     }
@@ -1050,7 +929,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       activity_log(logBuf);
       buttonMillis            = millis();
       buttonActiveDisplay     = false;
-      buttonFireSilenceActive = true;
+      fireButtonFireSilenceActive = true;
       button_pressed_fire_silence();
       return;
     }
@@ -1062,7 +941,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       activity_log(logBuf);
       buttonMillis               = millis();
       buttonActiveDisplay        = false;
-      buttonFireResetSmokeActive = true;
+      fireButtonFireResetSmokeActive = true;
       button_pressed_fire_reset_smoke();
       return;
     }
@@ -1073,7 +952,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       activity_log(logBuf);
       buttonMillis              = millis();
       buttonActiveDisplay       = false;
-      buttonFireAlarmTestActive = true;
+      fireButtonFireAlarmTestActive = true;
       button_pressed_fire_alarm_test();
       return;
     }
@@ -1087,7 +966,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       activity_log(logBuf);
       buttonMillis            = millis();
       buttonActiveDisplay     = false;
-      buttonFireResetCoActive = true;
+      fireButtonFireResetCoActive = true;
       button_pressed_fire_reset_co();
       return;
     }
@@ -1096,3 +975,121 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
 }
 
 
+// ####################################################################################################
+// Fire Ack button pressed
+// ####################################################################################################
+
+void button_pressed_fire_ack(void) {
+
+  msgData_t msgData = {};
+
+  // Deactivate buzzer
+  buzzer_off();
+
+  // Send message to deactivate buzzer on other displays
+  msgData.msgType               = MSG_TYPE_BUZZER;
+  msgData.msgBuzzer.buzzerState = BUZZER_OFF;
+
+  brignet::send(msgData);
+
+}
+
+
+// ####################################################################################################
+// Fire Controller reset
+// ####################################################################################################
+
+void fire_controller_reset(void) {
+
+  msgData_t msgData = {};
+  char         logBuf[LOG_BUF_LEN];
+
+  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Controller Reset pressed", deviceLocationName);
+  activity_log(logBuf);
+
+  // Send message to deactivate buzzer on other displays
+  msgData.msgType                  = MSG_TYPE_RESET;
+  msgData.msgReset.resetController = true;
+
+  brignet::send(msgData);
+
+}
+
+
+// ####################################################################################################
+// Reset Smoke button pressed
+// ####################################################################################################
+
+void button_pressed_fire_reset_smoke(void) {
+
+  char logBuf[LOG_BUF_LEN];
+
+  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Smoke Reset pressed", deviceLocationName);
+  activity_log(logBuf);
+
+  message_log(INFO, "Fire reset smoke button pressed");
+  send_udp_to_fire_controller_button(BUTTON_TYPE_RESET_SMOKE);
+
+}
+
+
+// ####################################################################################################
+// Alarm test button pressed
+// ####################################################################################################
+
+void button_pressed_fire_alarm_test(void) {
+
+  char logBuf[LOG_BUF_LEN];
+
+  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Alarm Test pressed", deviceLocationName);
+  activity_log(logBuf);
+
+  message_log(INFO, "Fire reset alarm test button pressed");
+  buzzer_on();
+  send_udp_to_fire_controller_button(BUTTON_TYPE_ALARM_TEST);
+
+}
+
+
+// ####################################################################################################
+// Reset CO button pressed
+// ####################################################################################################
+
+void button_pressed_fire_reset_co(void) {
+
+  char logBuf[LOG_BUF_LEN];
+
+  snprintf(logBuf, sizeof(logBuf), "Display %s Fire CO Reset pressed", deviceLocationName);
+  activity_log(logBuf);
+
+  message_log(INFO, "Fire reset CO button pressed");
+  send_udp_to_fire_controller_button(BUTTON_TYPE_RESET_CO);
+
+}
+
+
+// ####################################################################################################
+// Silence button pressed
+// ####################################################################################################
+
+void button_pressed_fire_silence(void) {
+
+  msgData_t msgData = {};
+  char         logBuf[LOG_BUF_LEN];
+
+  snprintf(logBuf, sizeof(logBuf), "Display %s Fire Silence pressed", deviceLocationName);
+  activity_log(logBuf);
+
+  message_log(INFO, "Fire silence button pressed");
+  send_udp_to_fire_controller_button(BUTTON_TYPE_SILENCE);
+
+  // Deactivate buzzer
+  buzzer_off();
+
+  // Send message to deactivate buzzer on other displays
+  msgData.msgType               = MSG_TYPE_BUZZER;
+  msgData.msgBuzzer.buzzerState = BUZZER_OFF;
+
+  brignet::send(msgData);
+
+}
