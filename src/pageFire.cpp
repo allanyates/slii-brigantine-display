@@ -351,18 +351,18 @@ void display_page_fire(const bool newPage) {
     }
   }
 
-  if ((smokeActionEnable != fireSmokeActionEnablePrevDisplay) ||
-      (coActionEnable    != fireCoActionEnablePrevDisplay)) {
+  if ((fireSmokeActionEnable != fireSmokeActionEnablePrevDisplay) ||
+      (fireCoActionEnable    != fireCoActionEnablePrevDisplay)) {
     forceStationUpdate = true;
   }
 
   if (newPage || forceStationUpdate) {
 
-    fireSmokeActionEnablePrevDisplay = smokeActionEnable;
-    fireCoActionEnablePrevDisplay    = coActionEnable;
+    fireSmokeActionEnablePrevDisplay = fireSmokeActionEnable;
+    fireCoActionEnablePrevDisplay    = fireCoActionEnable;
 
     // Silence Button
-    if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+    if (fireControllerStatus && fireSmokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
       display_draw_button2(fireButtonSilence1,fireButtonSilence2,PAGE_FIRE_BUTTON_SILENCE_X,PAGE_FIRE_BUTTON_SILENCE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
@@ -370,7 +370,7 @@ void display_page_fire(const bool newPage) {
     }
 
     // Reset Smoke Button
-     if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+     if (fireControllerStatus && fireSmokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
       display_draw_button2(fireButtonResetSmoke1,fireButtonResetSmoke2,PAGE_FIRE_BUTTON_RESET_SMOKE_X,PAGE_FIRE_BUTTON_RESET_SMOKE_Y,BUTTON_STATE_INACTIVE);
     }
     else {
@@ -378,7 +378,7 @@ void display_page_fire(const bool newPage) {
     }
 
     // Reset CO Button
-    if (fireControllerStatus && coActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+    if (fireControllerStatus && fireCoActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
       display_draw_button2(fireButtonResetCo1,fireButtonResetCo2,PAGE_FIRE_BUTTON_RESET_CO_X,PAGE_FIRE_BUTTON_RESET_CO_Y,BUTTON_STATE_INACTIVE);
     }
     else {
@@ -386,7 +386,7 @@ void display_page_fire(const bool newPage) {
     }
 
     // Alarm Test Button
-    if (fireControllerStatus && smokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
+    if (fireControllerStatus && fireSmokeActionEnable && (deviceMode == DEVICE_MODE_FIRE) && (deviceModeFire == DEVICE_MODE_FIRE_RW)) {
       display_draw_button2(fireButtonAlarmTest1,fireButtonAlarmTest2,PAGE_FIRE_BUTTON_ALARM_TEST_X,PAGE_FIRE_BUTTON_ALARM_TEST_Y,BUTTON_STATE_INACTIVE);
     }
     else {
@@ -879,10 +879,6 @@ void display_page_fire(const bool newPage) {
     display_draw_button_menu_active();
   }
 
-  fireValCol1.deleteSprite();
-  fireValCol2.deleteSprite();
-  fireValCol3.deleteSprite();
-  fireValCol4.deleteSprite();
 
 }
 
@@ -920,7 +916,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
      return;
   }
 
-  if (smokeActionEnable) {
+  if (fireSmokeActionEnable) {
     // Silence Smokebutton pressed
     if ((xS > PAGE_FIRE_BUTTON_SILENCE_X) && (xS < (PAGE_FIRE_BUTTON_SILENCE_X + DISPLAY_BUTTON_WIDTH)) &&
         (yS > PAGE_FIRE_BUTTON_SILENCE_Y) && (yS < (PAGE_FIRE_BUTTON_SILENCE_Y + DISPLAY_BUTTON_HEIGHT))) {
@@ -957,7 +953,7 @@ void touch_page_fire(const uint32_t xS,const uint32_t yS) {
       return;
     }
   }
-  if (coActionEnable) {
+  if (fireCoActionEnable) {
     // Reset CO button pressed
     if ((xS > PAGE_FIRE_BUTTON_RESET_CO_X) && (xS < (PAGE_FIRE_BUTTON_RESET_CO_X + DISPLAY_BUTTON_WIDTH)) &&
         (yS > PAGE_FIRE_BUTTON_RESET_CO_Y) && (yS < (PAGE_FIRE_BUTTON_RESET_CO_Y + DISPLAY_BUTTON_HEIGHT))) {

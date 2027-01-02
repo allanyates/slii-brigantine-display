@@ -298,8 +298,8 @@ static void victron_poll(void) {
       }
     }
     else {
-      snprintf(logBuf, sizeof(logBuf), "Skipping Unit search for %s, %d, %d", victronName[s],victronUnit[s],victronSearched[s]);
-      message_log(INFO, logBuf);
+      //snprintf(logBuf, sizeof(logBuf), "Skipping Unit search for %s, %d, %d", victronName[s],victronUnit[s],victronSearched[s]);
+      //message_log(INFO, logBuf);
     }
   }
   

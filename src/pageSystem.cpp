@@ -234,11 +234,10 @@ void display_page_system_tab_one(const bool newPage, const bool newTab) {
     tft.drawString("Min Heap:",    PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_3_Y);
     tft.drawString("Free PSRAM:",  PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_4_Y);
     tft.drawString("Ctg PSRAM:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_5_Y);
-    tft.drawString("Min PSRAM:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_6_Y);
-    tft.drawString("Uptime:",      PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_7_Y);
+    tft.drawString("Uptime:",      PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_6_Y);
+    tft.drawString("Last Boot:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_7_Y);
     tft.drawString("Last Boot:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_8_Y);
-    tft.drawString("Last Boot:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_9_Y);
-    tft.drawString("Act Log Q:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_A_Y);
+    tft.drawString("Act Log Q:",   PAGE_SYSTEM_COL_1_X, PAGE_SYSTEM_ROW_9_Y);
 
     tft.drawString("3.3V Bus:",    PAGE_SYSTEM_COL_3_X, PAGE_SYSTEM_ROW_1_Y);
     tft.drawString("Battery:",     PAGE_SYSTEM_COL_3_X, PAGE_SYSTEM_ROW_2_Y);
@@ -262,7 +261,7 @@ void display_page_system_tab_one(const bool newPage, const bool newTab) {
     lastActQDisplay          = false;
     lastPsramDisplay         = false;
     buttonSystemBuzzerActive = false;
-      buttonSystemResetActive     = false;
+    buttonSystemResetActive     = false;
 
     ads_read_clock_battery();  // Read battery voltage once
 
@@ -281,6 +280,136 @@ void display_page_system_tab_one(const bool newPage, const bool newTab) {
         display_draw_button(buttonBuzzerText,BUTTON_SYSTEM_RELAY_X,BUTTON_SYSTEM_RELAY_Y,BUTTON_STATE_INACTIVE);
       }
       buttonSystemBuzzerActive = false;
+    }
+  }
+
+    // Column One
+
+  tempValue = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  if ((tempValue != heapFreePrevDisplay) || newPage || newTab) {
+    heapFreePrevDisplay = tempValue;
+    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
+    displayItem.fillSprite(0);
+    displayItem.drawString(valueFormatted, 0, 0);
+    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_1_Y);
+  }
+
+  tempValue = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  if ((tempValue != heapLargestFreePrevDisplay)  || newPage || newTab) {
+    heapLargestFreePrevDisplay = tempValue;
+    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
+    displayItem.fillSprite(0);
+    displayItem.drawString(valueFormatted, 0, 0);
+    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_2_Y);
+  }
+
+  tempValue = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL);
+  if ((tempValue != heapMinFreePrevDisplay) || newPage || newTab) {
+    heapMinFreePrevDisplay = tempValue;
+    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
+    displayItem.fillSprite(0);
+    displayItem.drawString(valueFormatted, 0, 0);
+    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_3_Y);
+  }
+
+  if (psramInstalled) {
+
+    tempValue = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    if ((tempValue != psramFreePrevDisplay) || newPage || newTab) {
+      psramFreePrevDisplay = tempValue;
+      snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
+      displayItem.fillSprite(0);
+      displayItem.drawString(valueFormatted, 0, 0);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_4_Y);
+    }
+
+    tempValue = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+    if ((tempValue != psramLargestFreePrevDisplay)  || newPage || newTab) {
+      psramLargestFreePrevDisplay = tempValue;
+      snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
+      displayItem.fillSprite(0);
+      displayItem.drawString(valueFormatted, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_5_Y);
+    }
+
+  }
+  else {
+    if (!lastPsramDisplay) {
+      lastPsramDisplay = true;
+      displayItem.fillSprite(0);
+      displayItem.drawString(displayValueDash, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_4_Y);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_5_Y);
+    }
+
+  }
+
+  upTimeSeconds     = millis() / 1000;
+  upTimeMinutes     = int((upTimeSeconds / 60) % 60);
+  upTimeHours       = int((upTimeSeconds / (60 * 60)) % 60);
+  upTimeDays        = int((upTimeSeconds / (60 * 60 * 24)) % 365);
+  upTimeSecondsOnly = int(upTimeSeconds % 60);
+  snprintf(valueFormatted, sizeof(valueFormatted), "%d:%02d:%02d:%02d", upTimeDays, upTimeHours, upTimeMinutes, upTimeSecondsOnly);
+  if ((strcmp(valueFormatted, deviceUptimePrevDisplay) != 0) || newPage || newTab) {
+    strncpy(deviceUptimePrevDisplay, valueFormatted, sizeof(deviceUptimePrevDisplay));
+    displayItem.fillSprite(0);
+    displayItem.drawString(valueFormatted, 0, 0);
+    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_6_Y);
+  }
+
+  if (lastBootDttmValid) {
+    // Calculate time in local timezone
+    timeZonePtr       = timezones[deviceDttm.tzIdx];
+    lastBootDttmLocal = (*timeZonePtr).toLocal(lastBootDttmGmt, &tcr);
+    timeInfo          = gmtime(&lastBootDttmLocal);
+    strftime(buffer2, sizeof(buffer2), "%Y-%m-%d", timeInfo);
+    strftime(buffer, sizeof(buffer), "%H:%M:%S", timeInfo);
+    if ((strcmp(buffer, lastBootDttmGmtPrevDisplay) != 0) || newPage || newTab) {
+      strncpy(lastBootDttmGmtPrevDisplay, buffer, sizeof(lastBootDttmGmtPrevDisplay));
+      displayItem.fillSprite(0);
+      displayItem.drawString(buffer2, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_7_Y);
+      displayItem.fillSprite(0);
+      displayItem.drawString(buffer, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_8_Y);
+    }
+  }
+  else {
+    if (!lastBootDisplay) {
+      lastBootDisplay = true;
+      displayItem.fillSprite(0);
+      displayItem.drawString(displayValueDash, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_7_Y);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_8_Y);
+    }
+  }
+
+  if (clockMode == CLOCK_MASTER) {
+    tempQ = uxQueueMessagesWaiting(activityLogQueue);
+    if ((tempQ != activityLogQueueSizePrevDisplay) || newPage || newTab) {
+      activityLogQueueSizePrevDisplay = tempQ;
+      snprintf(valueFormatted, sizeof(valueFormatted), "%u", tempQ);
+      displayItem.fillSprite(0);
+      displayItem.drawString(valueFormatted, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_9_Y);
+    }
+  }
+  else {
+    if (!lastActQDisplay) {
+      lastActQDisplay = true;
+      displayItem.fillSprite(0);
+      displayItem.drawString(displayValueDash, 0, 0);
+      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
+      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_9_Y);
     }
   }
 
@@ -422,146 +551,6 @@ void display_page_system_tab_one(const bool newPage, const bool newTab) {
     displayItem.drawString(relayTriggerLabel[relayTrigger], 0, 0);
     displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
     displayItem.pushSprite(PAGE_SYSTEM_COL_4_X, PAGE_SYSTEM_ROW_A_Y);
-  }
-
-
-  // Column One
-
-  tempValue = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-  if ((tempValue != heapFreePrevDisplay) || newPage || newTab) {
-    heapFreePrevDisplay = tempValue;
-    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-    displayItem.fillSprite(0);
-    displayItem.drawString(valueFormatted, 0, 0);
-    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_1_Y);
-  }
-
-  tempValue = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
-  if ((tempValue != heapLargestFreePrevDisplay)  || newPage || newTab) {
-    heapLargestFreePrevDisplay = tempValue;
-    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-    displayItem.fillSprite(0);
-    displayItem.drawString(valueFormatted, 0, 0);
-    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_2_Y);
-  }
-
-  tempValue = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL);
-  if ((tempValue != heapMinFreePrevDisplay) || newPage || newTab) {
-    heapMinFreePrevDisplay = tempValue;
-    snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-    displayItem.fillSprite(0);
-    displayItem.drawString(valueFormatted, 0, 0);
-    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_3_Y);
-  }
-
-  if (psramInstalled) {
-
-    tempValue = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
-    if ((tempValue != psramFreePrevDisplay) || newPage || newTab) {
-      psramFreePrevDisplay = tempValue;
-      snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-      displayItem.fillSprite(0);
-      displayItem.drawString(valueFormatted, 0, 0);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_4_Y);
-    }
-
-    tempValue = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
-    if ((tempValue != psramLargestFreePrevDisplay)  || newPage || newTab) {
-      psramLargestFreePrevDisplay = tempValue;
-      snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-      displayItem.fillSprite(0);
-      displayItem.drawString(valueFormatted, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_5_Y);
-    }
-
-    tempValue = heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM);
-    if ((tempValue != psramMinFreePrevDisplay) || newPage || newTab) {
-      psramMinFreePrevDisplay = tempValue;
-      snprintf(valueFormatted, sizeof(valueFormatted), "%s", csi(tempValue));
-      displayItem.fillSprite(0);
-      displayItem.drawString(valueFormatted, 0, 0);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_6_Y);
-    }
-  }
-  else {
-    if (!lastPsramDisplay) {
-      lastPsramDisplay = true;
-      displayItem.fillSprite(0);
-      displayItem.drawString(displayValueDash, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_4_Y);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_5_Y);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_6_Y);
-    }
-
-  }
-
-  upTimeSeconds     = millis() / 1000;
-  upTimeMinutes     = int((upTimeSeconds / 60) % 60);
-  upTimeHours       = int((upTimeSeconds / (60 * 60)) % 60);
-  upTimeDays        = int((upTimeSeconds / (60 * 60 * 24)) % 365);
-  upTimeSecondsOnly = int(upTimeSeconds % 60);
-  snprintf(valueFormatted, sizeof(valueFormatted), "%d:%02d:%02d:%02d", upTimeDays, upTimeHours, upTimeMinutes, upTimeSecondsOnly);
-  if ((strcmp(valueFormatted, deviceUptimePrevDisplay) != 0) || newPage || newTab) {
-    strncpy(deviceUptimePrevDisplay, valueFormatted, sizeof(deviceUptimePrevDisplay));
-    displayItem.fillSprite(0);
-    displayItem.drawString(valueFormatted, 0, 0);
-    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-    displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_7_Y);
-  }
-
-  if (lastBootDttmValid) {
-    // Calculate time in local timezone
-    timeZonePtr       = timezones[deviceDttm.tzIdx];
-    lastBootDttmLocal = (*timeZonePtr).toLocal(lastBootDttmGmt, &tcr);
-    timeInfo          = gmtime(&lastBootDttmLocal);
-    strftime(buffer2, sizeof(buffer2), "%Y-%m-%d", timeInfo);
-    strftime(buffer, sizeof(buffer), "%H:%M:%S", timeInfo);
-    if ((strcmp(buffer, lastBootDttmGmtPrevDisplay) != 0) || newPage || newTab) {
-      strncpy(lastBootDttmGmtPrevDisplay, buffer, sizeof(lastBootDttmGmtPrevDisplay));
-      displayItem.fillSprite(0);
-      displayItem.drawString(buffer2, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_8_Y);
-      displayItem.fillSprite(0);
-      displayItem.drawString(buffer, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_9_Y);
-    }
-  }
-  else {
-    if (!lastBootDisplay) {
-      lastBootDisplay = true;
-      displayItem.fillSprite(0);
-      displayItem.drawString(displayValueDash, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_8_Y);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_9_Y);
-    }
-  }
-
-  if (clockMode == CLOCK_MASTER) {
-    tempQ = uxQueueMessagesWaiting(activityLogQueue);
-    if ((tempQ != activityLogQueueSizePrevDisplay) || newPage || newTab) {
-      activityLogQueueSizePrevDisplay = tempQ;
-      snprintf(valueFormatted, sizeof(valueFormatted), "%u", tempQ);
-      displayItem.fillSprite(0);
-      displayItem.drawString(valueFormatted, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_A_Y);
-    }
-  }
-  else {
-    if (!lastActQDisplay) {
-      lastActQDisplay = true;
-      displayItem.fillSprite(0);
-      displayItem.drawString(displayValueDash, 0, 0);
-      displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-      displayItem.pushSprite(PAGE_SYSTEM_COL_2_X, PAGE_SYSTEM_ROW_A_Y);
-    }
   }
 
 }
