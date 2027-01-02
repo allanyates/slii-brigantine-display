@@ -59,7 +59,6 @@ bool            fireStationCoFault[STATION_COUNT];
 bool            fireStationHeatAlarm[STATION_COUNT];
 bool            fireStationSilenced[STATION_COUNT];
 bool            fireStationVerify[STATION_COUNT];
-
 bool            fireFault;
 bool            fireAlarm;
 firePwrStatus_t firePwrStatPri;
@@ -70,8 +69,8 @@ bool            fireSmokeAutoVerify;
 bool            fireControllerStatus;
 bool            fireSilenceTimerActive;
 bool            fireControllerFirstConnect;
-bool            smokeActionEnable;
-bool            coActionEnable;
+bool            fireSmokeActionEnable;
+bool            fireCoActionEnable;
 bool            fireControllerStatusPrev;
 uniqueId_t      fireNewFault;
 uniqueId_t      fireNewAlarm;
@@ -129,8 +128,8 @@ void fire_configure(void) {
   firePwrStatAlt             = FIRE_POWER_OFFLINE;
   fireControllerStatus       = false;
   fireControllerFirstConnect = true;
-  smokeActionEnable          = false;
-  coActionEnable             = false;
+  fireSmokeActionEnable      = false;
+  fireCoActionEnable         = false;
   fireAlarm                  = false;
   fireFault                  = false;
 
@@ -546,8 +545,8 @@ void fire_status_process(const msgCtrlToDisp_t &status) {
     }
   }
 
-  smokeActionEnable = smokeActionEnableTemp;
-  coActionEnable    = coActionEnableTemp;
+  fireSmokeActionEnable = smokeActionEnableTemp;
+  fireCoActionEnable    = coActionEnableTemp;
 
   fireSilenceTimerActive        = status.silenceTimerActive;
   fireSilenceTimer              = status.silenceTimer;

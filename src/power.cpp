@@ -317,8 +317,8 @@ static void victron_poll(void) {
       continue;
     }
 
-        snprintf(logBuf, sizeof(logBuf), "Reading register %d %d", victronUnit[source], victronRegisters[i].address);
-        message_log(INFO, logBuf);
+    //snprintf(logBuf, sizeof(logBuf), "Reading register %d %d", victronUnit[source], victronRegisters[i].address);
+    //message_log(INFO, logBuf);
 
     errno = 0;
     long raw = modbusTCPClient.holdingRegisterRead(victronUnit[source], victronRegisters[i].address);
