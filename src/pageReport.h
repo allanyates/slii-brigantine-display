@@ -11,7 +11,6 @@ void report_duration(const uint32_t seconds, char *text, const size_t size);
 
 void display_page_google(const bool newPage);
 void display_page_victron(const bool newPage);
-void display_page_update(const bool newPage);
 void touch_page_report(const uint32_t xS, const uint32_t yS);
 
 #endif

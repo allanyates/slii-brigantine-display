@@ -3,16 +3,16 @@
 // ####################################################################################################
 
 #include <Arduino.h>
-#include "pageClock.h"
+#include <TFT_eSPI.h>
+#include <Timezone.h>
+#include <WiFiMulti.h>
+#include "banner.h"
 #include "display.h"
+#include "fire.h"
+#include "pageClock.h"
 #include "pageDisplay.h"
 #include "pageDisplayUtilities.h"
-#include "fire.h"
 #include "power.h"
-#include "banner.h"
-#include <Timezone.h>
-#include <TFT_eSPI.h>
-#include <WiFiMulti.h>
 #include "Free_Fonts.h"
 #include "Large_font_2.h"
 
@@ -33,24 +33,21 @@
 #define PAGE_CLOCK_SPRITE_ITEM_HEIGHT      DISPLAY_FONT_HEIGHT
 
 #define PAGE_CLOCK_ITEM_WIDTH   110
-#define PAGE_CLOCK_ITEM_HEIGHT  18
+#define PAGE_CLOCK_ITEM_HEIGHT  DISPLAY_FONT_HEIGHT
 #define PAGE_CLOCK_TIME_X       ((DISPLAY_LCD_WIDTH - PAGE_CLOCK_SPRITE_TIME_WIDTH)/2)
 #define PAGE_CLOCK_TIME_Y       30
 #define PAGE_CLOCK_DATE_X       0
 #define PAGE_CLOCK_DATE_Y       (PAGE_CLOCK_TIME_Y + PAGE_CLOCK_SPRITE_TIME_HEIGHT + 50)
 #define PAGE_CLOCK_TIMEZONE_X   ((DISPLAY_LCD_WIDTH / 2) - (PAGE_CLOCK_SPRITE_TIMEZONE_WIDTH / 2))
 #define PAGE_CLOCK_TIMEZONE_Y   (PAGE_CLOCK_DATE_Y + PAGE_CLOCK_SPRITE_DATE_HEIGHT + 10)
-#define PAGE_CLOCK_LOCATION_X   0
-#define PAGE_CLOCK_LOCATION_Y   (DISPLAY_LCD_HEIGHT - PAGE_CLOCK_ITEM_HEIGHT)
 #define PAGE_CLOCK_WIFI_X       0
-#define PAGE_CLOCK_WIFI_Y       (PAGE_CLOCK_LOCATION_Y - PAGE_CLOCK_ITEM_HEIGHT)
-// Wi-Fi arcs, with the internet globe (Clock Master) to their right
+#define PAGE_CLOCK_WIFI_Y       DISPLAY_LCD_HEIGHT - PAGE_CLOCK_ITEM_HEIGHT
 #define PAGE_CLOCK_ICON_W       44
 #define PAGE_CLOCK_WIFI_CX      (PAGE_CLOCK_WIFI_X + 12)
 #define PAGE_CLOCK_WIFI_CY      (PAGE_CLOCK_WIFI_Y + 15)   // Centre of the dot
 #define PAGE_CLOCK_GLOBE_CX     (PAGE_CLOCK_WIFI_X + 34)
 #define PAGE_CLOCK_GLOBE_CY     (PAGE_CLOCK_WIFI_Y + 9)
-#define PAGE_CLOCK_GLOBE_R      7
+#define PAGE_CLOCK_GLOBE_R      (PAGE_CLOCK_ITEM_HEIGHT / 2)
 #define PAGE_CLOCK_BATTERY_X    0
 #define PAGE_CLOCK_BATTERY_Y    (PAGE_CLOCK_DATE_Y - PAGE_CLOCK_SPRITE_DATE_HEIGHT - 7)
 
@@ -93,7 +90,6 @@ const char batteryLowText[]   = "Clock Backup Battery Low - Replace CR2032";
 // Global Variables
 // ####################################################################################################
 
-
 static TFT_eSprite clockSpriteTime     = TFT_eSprite(&tft);
 static TFT_eSprite clockSpriteDate     = TFT_eSprite(&tft);
 static TFT_eSprite clockSpriteTimezone = TFT_eSprite(&tft);
@@ -101,7 +97,6 @@ static TFT_eSprite clockSpriteBattery  = TFT_eSprite(&tft);
 static TFT_eSprite clockSpriteItem     = TFT_eSprite(&tft);
 
 static bool          clockBatteryLowDisplayed;
-static uint8_t       clockDeviceLocationDisplayed;
 static bool          clockDstDisplayed;
 static uint8_t       clockTzIndexDisplayed;
 static int           clockTmYearDisplayed;
@@ -113,6 +108,15 @@ static int8_t        clockWifiLevelDisplayed;      // Arcs lit 0-3, -1 not conne
 static bool          clockInternetDisplayed;
 static int16_t       powerSystemDcSystemPowerDisplayed;
 static float         powerSystemBatterySoCDisplayed;
+
+
+// ####################################################################################################
+// Function Prototypes
+// ####################################################################################################
+
+static void clock_draw_connectivity(const int8_t level, const bool internet);
+static void clock_draw_time        (const char *hours, const char *minutes);
+static int8_t clock_wifi_level     (void);
 
 
 // ####################################################################################################
@@ -148,81 +152,6 @@ void page_clock_configure(void) {
   clockSpriteItem.setFreeFont(PAGE_CLOCK_FONT_ITEM);
   clockSpriteItem.setTextColor(TFT_WHITE);
   clockSpriteItem.setTextDatum(TC_DATUM);
-}
-
-
-// ####################################################################################################
-// Draw the time with the colon fixed at the centre
-// ####################################################################################################
-
-// Centring the whole string moves the colon, because its measured width depends on the shape of the
-// last digit. Instead the colon is placed first and the digits are placed around it by their advance
-// widths, which (unlike their ink widths) are the same for all ten digits of this font.
-static void clock_draw_time(const char *hours, const char *minutes) {
-
-  uint16_t colon;
-  uint16_t zero;
-
-  if (!clockSpriteTime.getUnicodeIndex(':', &colon) || !clockSpriteTime.getUnicodeIndex('0', &zero)) {
-    return;
-  }
-
-  // Left edge of the colon's character cell, such that its dots are centred
-  const int32_t colonX = (PAGE_CLOCK_SPRITE_TIME_WIDTH / 2) -
-                         clockSpriteTime.gdX[colon] - (clockSpriteTime.gWidth[colon] / 2);
-  const int32_t pairWidth = 2 * clockSpriteTime.gxAdvance[zero];
-
-  clockSpriteTime.fillSprite(0);
-  clockSpriteTime.setTextDatum(TL_DATUM);
-  clockSpriteTime.drawString(hours,   colonX - pairWidth, 0);
-  clockSpriteTime.drawString(":",     colonX, 0);
-  clockSpriteTime.drawString(minutes, colonX + clockSpriteTime.gxAdvance[colon], 0);
-  clockSpriteTime.setBitmapColor(TFT_WHITE, TFT_BLACK);
-  clockSpriteTime.pushSprite(PAGE_CLOCK_TIME_X, PAGE_CLOCK_TIME_Y);
-
-}
-
-
-// ####################################################################################################
-// Connectivity symbols
-// ####################################################################################################
-
-// Signal strength as the number of arcs, -1 when not connected
-static int8_t clock_wifi_level(void) {
-
-  if (WiFi.status() != WL_CONNECTED) {
-    return -1;
-  }
-  int32_t rssi = WiFi.RSSI();
-  return (rssi >= -60) ? 3 : (rssi >= -70) ? 2 : (rssi >= -80) ? 1 : 0;
-
-}
-
-
-static void clock_draw_connectivity(const int8_t level, const bool internet) {
-
-  tft.fillRect(PAGE_CLOCK_WIFI_X, PAGE_CLOCK_WIFI_Y, PAGE_CLOCK_ICON_W, PAGE_CLOCK_ITEM_HEIGHT, TFT_BLACK);
-
-  if (level < 0) {
-    return;
-  }
-
-  // A dot with three arcs above it; those beyond the signal level are dim.
-  // Angles are clockwise from 6 o'clock, so 135 to 225 is a quarter circle at the top
-  tft.fillCircle(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, 2, TFT_WHITE);
-  for (uint8_t arc = 1; arc <= 3; arc++) {
-    int32_t radius = 1 + (arc * 4) + 1;                       // 6, 10, 14
-    tft.drawArc(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, radius, radius - 2, 135, 225,
-                (arc <= level) ? TFT_WHITE : TFT_DARKGREY, TFT_BLACK);
-  }
-
-  // Globe: outline, meridian and equator
-  if (internet) {
-    tft.drawCircle (PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
-    tft.drawEllipse(PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, 3, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
-    tft.drawFastHLine(PAGE_CLOCK_GLOBE_CX - PAGE_CLOCK_GLOBE_R, PAGE_CLOCK_GLOBE_CY,
-                      (2 * PAGE_CLOCK_GLOBE_R) + 1, TFT_WHITE);
-  }
 
 }
 
@@ -233,18 +162,24 @@ static void clock_draw_connectivity(const int8_t level, const bool internet) {
 
 void display_page_clock(const bool newPage) {
 
-  char         hourBuf[4];
-  char         minuteBuf[4];
-  char         dateBuf[DTTM_STR_SIZE];
-  char         dateBufT[DTTM_STR_SIZE];
-  time_t       timeGmt;
-  time_t       timeLocal;
-  tm          *timeInfoLocal;
-  Timezone    *timeZonePtr;
-  char         valueFormatted[LOG_BUF_LEN];
+  char      hourBuf[4];
+  char      minuteBuf[4];
+  char      dateBuf[DTTM_STR_SIZE];
+  char      dateBufT[DTTM_STR_SIZE];
+  time_t    timeGmt;
+  time_t    timeLocal;
+  tm       *timeInfoLocal;
+  Timezone *timeZonePtr;
+  char      valueFormatted[LOG_BUF_LEN];
+  int8_t    wifiLevel;
+  bool      internet;
 
   if (newPage) {
     banner_initialise();
+    display_draw_button_menu_inactive();
+  }
+  else if (buttonMenuActive) {
+    display_draw_button_menu_active();
   }
 
   if (deviceDttm.dttmValid) {
@@ -344,32 +279,13 @@ void display_page_clock(const bool newPage) {
 
   }
 
-  // Display location
-  if ((deviceLocation != clockDeviceLocationDisplayed) || newPage) {
-    clockDeviceLocationDisplayed = deviceLocation;
-    displayItem.setTextDatum(TL_DATUM);
-    displayItem.fillSprite(0);
-    displayItem.setFreeFont(DISPLAY_FONT);
-    displayItem.drawString(locationName[deviceLocation], 0, 0);
-    displayItem.setBitmapColor(TFT_WHITE, TFT_BLACK);
-    displayItem.pushSprite(PAGE_CLOCK_LOCATION_X, PAGE_CLOCK_LOCATION_Y);
-  }
-
   // Display Wi-Fi signal and, on the Clock Master, internet connectivity
-  int8_t wifiLevel = clock_wifi_level();
-  bool   internet  = (clockMode == CLOCK_MASTER) && (wifiLevel >= 0) && internetConnected;
+  wifiLevel = clock_wifi_level();
+  internet  = (clockMode == CLOCK_MASTER) && (wifiLevel >= 0) && internetConnected;
   if ((wifiLevel != clockWifiLevelDisplayed) || (internet != clockInternetDisplayed) || newPage) {
     clockWifiLevelDisplayed = wifiLevel;
     clockInternetDisplayed  = internet;
     clock_draw_connectivity(wifiLevel, internet);
-  }
-
-  if (newPage) {
-    display_draw_button_menu_inactive();
-  }
-
-  if (buttonMenuActive) {
-    display_draw_button_menu_active();
   }
 
   // Low clock battery warning
@@ -444,5 +360,84 @@ void touch_page_clock(const uint32_t xS,const uint32_t yS) {
   }
 
   return;
+
+}
+
+
+// ####################################################################################################
+// Draw the time with the colon fixed at the centre
+// ####################################################################################################
+
+// Centring the whole string moves the colon, because its measured width depends on the shape of the
+// last digit. Instead the colon is placed first and the digits are placed around it by their advance
+// widths, which (unlike their ink widths) are the same for all ten digits of this font.
+static void clock_draw_time(const char *hours, const char *minutes) {
+
+  uint16_t colon;
+  uint16_t zero;
+
+  if (!clockSpriteTime.getUnicodeIndex(':', &colon) || !clockSpriteTime.getUnicodeIndex('0', &zero)) {
+    return;
+  }
+
+  // Left edge of the colon's character cell, such that its dots are centred
+  const int32_t colonX = (PAGE_CLOCK_SPRITE_TIME_WIDTH / 2) -
+                         clockSpriteTime.gdX[colon] - (clockSpriteTime.gWidth[colon] / 2);
+  const int32_t pairWidth = 2 * clockSpriteTime.gxAdvance[zero];
+
+  clockSpriteTime.fillSprite(0);
+  clockSpriteTime.setTextDatum(TL_DATUM);
+  clockSpriteTime.drawString(hours,   colonX - pairWidth, 0);
+  clockSpriteTime.drawString(":",     colonX, 0);
+  clockSpriteTime.drawString(minutes, colonX + clockSpriteTime.gxAdvance[colon], 0);
+  clockSpriteTime.setBitmapColor(TFT_WHITE, TFT_BLACK);
+  clockSpriteTime.pushSprite(PAGE_CLOCK_TIME_X, PAGE_CLOCK_TIME_Y);
+
+}
+
+
+// ####################################################################################################
+// Signal strength as the number of arcs, -1 when not connected
+// ####################################################################################################
+
+static int8_t clock_wifi_level(void) {
+
+  if (WiFi.status() != WL_CONNECTED) {
+    return -1;
+  }
+  int32_t rssi = WiFi.RSSI();
+  return (rssi >= -60) ? 3 : (rssi >= -70) ? 2 : (rssi >= -80) ? 1 : 0;
+
+}
+
+
+// ####################################################################################################
+// Draw connectivity symbols
+// ####################################################################################################
+
+static void clock_draw_connectivity(const int8_t level, const bool internet) {
+
+  tft.fillRect(PAGE_CLOCK_WIFI_X, PAGE_CLOCK_WIFI_Y, PAGE_CLOCK_ICON_W, PAGE_CLOCK_ITEM_HEIGHT, TFT_BLACK);
+
+  if (level < 0) {
+    return;
+  }
+
+  // A dot with three arcs above it; those beyond the signal level are dim.
+  // Angles are clockwise from 6 o'clock, so 135 to 225 is a quarter circle at the top
+  tft.fillCircle(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, 2, TFT_WHITE);
+  for (uint8_t arc = 1; arc <= 3; arc++) {
+    int32_t radius = 1 + (arc * 4) + 1;                       // 6, 10, 14
+    tft.drawArc(PAGE_CLOCK_WIFI_CX, PAGE_CLOCK_WIFI_CY, radius, radius - 2, 135, 225,
+                (arc <= level) ? TFT_WHITE : TFT_DARKGREY, TFT_BLACK);
+  }
+
+  // Globe: outline, meridian and equator
+  if (internet) {
+    tft.drawCircle (PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
+    tft.drawEllipse(PAGE_CLOCK_GLOBE_CX, PAGE_CLOCK_GLOBE_CY, 3, PAGE_CLOCK_GLOBE_R, TFT_WHITE);
+    tft.drawFastHLine(PAGE_CLOCK_GLOBE_CX - PAGE_CLOCK_GLOBE_R, PAGE_CLOCK_GLOBE_CY,
+                      (2 * PAGE_CLOCK_GLOBE_R) + 1, TFT_WHITE);
+  }
 
 }

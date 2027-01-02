@@ -178,7 +178,7 @@ void touch_page_config(const uint32_t xS,const uint32_t yS) {
   const struct { uint32_t x; uint32_t y; displayPage_t page; const char *name; } masterButtons[] = {
     { PAGE_CONFIG_BUTTON_GOOGLE_X,  PAGE_CONFIG_BUTTON_GOOGLE_Y,  DISPLAY_PAGE_GOOGLE,  "Google"  },
     { PAGE_CONFIG_BUTTON_VICTRON_X, PAGE_CONFIG_BUTTON_VICTRON_Y, DISPLAY_PAGE_VICTRON, "Victron" },
-    { PAGE_CONFIG_BUTTON_UPDATE_X,  PAGE_CONFIG_BUTTON_UPDATE_Y,  DISPLAY_PAGE_UPDATE,  "Update"  }
+    { PAGE_CONFIG_BUTTON_UPDATE_X,  PAGE_CONFIG_BUTTON_UPDATE_Y,  DISPLAY_PAGE_CONFIG_FIRMWARE,  "Update"  }
   };
   for (const auto &button : masterButtons) {
     if ((clockMode == CLOCK_MASTER) &&

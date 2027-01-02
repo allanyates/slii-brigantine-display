@@ -5,12 +5,14 @@
 #include <NetworkClientSecure.h>
 #include <ArduinoJson.h>
 #include <MD5Builder.h>
+#include <Preferences.h>
 #include <esp_ota_ops.h>
 #include <mbedtls/md.h>
 #include <brignet_ota.h>
+#include <fire_stations.h>
 #include <secrets.h>
 #include "display.h"
-#include "pageReport.h"
+#include "fire.h"
 #include "otaPush.h"
 
 #ifndef SECRET_OTA_KEY
@@ -27,20 +29,11 @@
 #define STATION_KIND     "fire-station"
 #define STATION_WAIT_MS  600000
 #define OTA_CHUNK        1460
-#define OTA_CONFIRM_MS   10000
 #define OTA_RESTART_MS   10000       // Let a device go down before asking for it
 #define OTA_RETURN_MS    90000       // Then allow this long for it to come back
 #define IMAGE_MAX        0x1F0000    // Size of an application slot
-
-typedef enum { JOB_CHECK, JOB_SLAVES, JOB_FIRE, JOB_STATIONS } otaJob_t;
-
-typedef struct {
-  char     ip[16];
-  char     name[32];
-  char     status[48];
-  uint16_t colour;
-  bool     restarting;              // Sent, not yet seen again
-} otaDevice_t;
+#define DISPLAY_ROWS     7           // Including this one
+#define NVS_SPACE        "firmware"
 
 typedef struct {
   char     tag[24];
@@ -53,27 +46,88 @@ typedef struct {
   uint32_t       size;
   String         md5;
   const uint8_t *data;              // NULL: this device's own running image
-  bool           fire;              // For the fire controller
 } source_t;
 
 static const char     imageMarker[] = "BRIG-IMAGE:display";
-static otaDevice_t    otaDevice[HOSTINFO_MAX];
-static uint8_t        otaDevices;
-static release_t      release;
-static char           releaseStatus[64];
-static char           stationStatus[500];         // From the fire controller, lines split by ';'
+static release_t      release;                    // Job task only
+static char           releaseStatus[64];          // Job task only
+static otaView_t      views[OTA_GROUPS];          // Guarded by viewMux
+static bool           outdated[OTA_GROUPS];       // Guarded by viewMux
+static portMUX_TYPE   viewMux = portMUX_INITIALIZER_UNLOCKED;
 static volatile bool  otaBusy;
-static otaJob_t       otaJob;
-static otaJob_t       armedJob;
-static uint32_t       armedMillis;
-static bool           armed;
+static otaGroup_t     jobGroup;
+static bool           jobUpdate;
+
+
+// ---- What the page shows ------------------------------------------------------------------------
+
+static void view_header(const otaGroup_t group, const char *text) {
+  portENTER_CRITICAL(&viewMux);
+  strlcpy(views[group].header, text, sizeof(views[group].header));
+  portEXIT_CRITICAL(&viewMux);
+}
+
+
+static void view_row(const otaGroup_t group, const uint8_t row, const uint16_t colour, const char *status) {
+  portENTER_CRITICAL(&viewMux);
+  strlcpy(views[group].row[row].status, status, sizeof(views[group].row[row].status));
+  views[group].row[row].colour = colour;
+  portEXIT_CRITICAL(&viewMux);
+}
+
+
+static void view_name(const otaGroup_t group, const uint8_t row, const char *name) {
+  portENTER_CRITICAL(&viewMux);
+  strlcpy(views[group].row[row].name, name, sizeof(views[group].row[row].name));
+  if (views[group].count <= row) {
+    views[group].count = row + 1;
+  }
+  portEXIT_CRITICAL(&viewMux);
+}
+
+
+void ota_view(const otaGroup_t group, otaView_t &view) {
+
+  // The stations listed are those the fire controller reports as installed
+  if (group == OTA_STATIONS) {
+    static const char *none = "";
+    uint8_t count = 0;
+    portENTER_CRITICAL(&viewMux);
+    view = views[group];
+    portEXIT_CRITICAL(&viewMux);
+    otaRow_t known[OTA_ROWS];
+    memcpy(known, view.row, sizeof(known));
+    for (uint8_t a = 0; (a < STATION_COUNT) && (count < OTA_ROWS); a++) {
+      if (!fireStationInstalled[a]) {
+        continue;
+      }
+      otaRow_t &row = view.row[count++];
+      strlcpy(row.name,   STATION_SHORT_NAMES[a], sizeof(row.name));
+      strlcpy(row.status, none, sizeof(row.status));
+      row.colour = TFT_DARKGREY;
+      for (uint8_t i = 0; i < OTA_ROWS; i++) {
+        if (!strcmp(known[i].name, row.name)) {
+          row = known[i];
+        }
+      }
+    }
+    view.count = count;
+  }
+  else {
+    portENTER_CRITICAL(&viewMux);
+    view = views[group];
+    portEXIT_CRITICAL(&viewMux);
+  }
+  view.canUpdate = outdated[group] && !otaBusy;
+
+}
 
 
 // ---- Slave --------------------------------------------------------------------------------------
 
 static void slave_started(void) {
   message_log(INFO, "Receiving firmware from the Clock Master");
-  displayPage = DISPLAY_PAGE_UPDATE;
+  displayPage = DISPLAY_PAGE_CONFIG_FIRMWARE;
 }
 
 
@@ -104,7 +158,7 @@ static void github_headers(HTTPClient &http, const char *accept) {
 }
 
 
-// The newest release that carries the fire controller image
+// The newest release that carries the wanted file
 static void github_latest(const char *wanted) {
 
   release = {};
@@ -247,14 +301,6 @@ static const char *image_check(const uint8_t *data, const char *kind) {
 }
 
 
-// ---- Sending ------------------------------------------------------------------------------------
-
-static void ota_status(otaDevice_t &device, const uint16_t colour, const char *status) {
-  snprintf(device.status, sizeof(device.status), "%s", status);
-  device.colour = colour;
-}
-
-
 // Connect and read what the device is running
 static bool ota_greet(WiFiClient &client, const char *ip, char *nonce, char *md5, bool &isFire) {
 
@@ -272,261 +318,439 @@ static bool ota_greet(WiFiClient &client, const char *ip, char *nonce, char *md5
 }
 
 
-// image is NULL when there is nothing to send to this kind of device
-static void ota_one(otaDevice_t &device, const source_t &image, const bool send) {
+// ---- Devices ------------------------------------------------------------------------------------
+
+// Find the fire controller among the hosts that have reported in
+static bool find_controller(char *ip, const size_t size, char *md5, char *status, const size_t statusSize) {
+
+  for (int8_t i = 0; i <= hostInfoPtr; i++) {
+    WiFiClient client;
+    if (!client.connect(hostInfo[i].ipStr, brigota::PORT, 3000)) {
+      continue;
+    }
+    String line = brigota::readLine(client);
+    char   tag[8], nonce[17], kind[40] = "";
+    int    at = 0;
+    if ((sscanf(line.c_str(), "%7s %16s %32s %39s %n", tag, nonce, md5, kind, &at) >= 4) && strstr(kind, FIRE_KIND)) {
+      strlcpy(ip, hostInfo[i].ipStr, size);
+      if (status) {
+        strlcpy(status, at ? line.c_str() + at : "", statusSize);
+      }
+      return true;
+    }
+  }
+  return false;
+
+}
+
+
+// Send an image, reporting progress on a row. target is "" or "station"
+static bool send_image(const char *ip, const source_t &image, const char *target,
+                       const otaGroup_t group, const int8_t row) {
 
   static uint8_t buffer[OTA_CHUNK];
   WiFiClient     client;
-  char           nonce[17], md5[33], text[48];
+  char           nonce[17], md5[33], text[40];
   bool           isFire;
 
-  ota_status(device, TFT_YELLOW, "connecting");
-  if (!ota_greet(client, device.ip, nonce, md5, isFire)) {
-    ota_status(device, TFT_DARKGREY, "no updater (old firmware or offline)");
-    return;
+  if (!ota_greet(client, ip, nonce, md5, isFire)) {
+    if (row >= 0) view_row(group, row, TFT_RED, "No reply");
+    return false;
   }
 
-  if (isFire != image.fire) {                      // Never cross the two kinds of firmware
-    snprintf(text, sizeof(text), "%s, running %.8s", isFire ? "fire controller" : "display", md5);
-    ota_status(device, TFT_LIGHTGREY, text);
-    return;
-  }
-  if (image.md5 == md5) {
-    ota_status(device, TFT_GREEN, "up to date");
-    return;
-  }
-  if (!send) {
-    ota_status(device, TFT_ORANGE, "different firmware");
-    return;
-  }
-
-  client.printf("%lu %s %s\n", (unsigned long)image.size, image.md5.c_str(),
-                brigota::sign(SECRET_OTA_KEY, String(nonce) + image.size + image.md5).c_str());
+  client.printf("%lu %s %s %s\n", (unsigned long)image.size, image.md5.c_str(),
+                brigota::sign(SECRET_OTA_KEY, String(nonce) + image.size + image.md5 + target).c_str(), target);
   String reply = brigota::readLine(client);
-  if (reply != "GO") {
-    ota_status(device, TFT_RED, reply.length() ? reply.c_str() : "no reply");
-    return;
-  }
 
-  const esp_partition_t *own = esp_ota_get_running_partition();
-  for (uint32_t offset = 0; offset < image.size; ) {
-    size_t n = min((uint32_t)OTA_CHUNK, image.size - offset);
-    if (image.data) {
-      memcpy(buffer, image.data + offset, n);
-    }
-    else if (esp_partition_read(own, offset, buffer, n) != ESP_OK) {
-      ota_status(device, TFT_RED, "flash read failed");
-      return;
-    }
-    if (client.write(buffer, n) != n) {
-      break;                                       // The reply may say why
-    }
-    offset += n;
-    snprintf(text, sizeof(text), "sending %u%%", (unsigned)((uint64_t)offset * 100 / image.size));
-    ota_status(device, TFT_YELLOW, text);
-  }
-
-  reply = brigota::readLine(client);
-  if (reply == "OK") {
-    ota_status(device, TFT_YELLOW, "sent: restarting");
-    device.restarting = true;
-  }
-  else {
-    ota_status(device, TFT_RED, reply.length() ? reply.c_str() : "send failed");
-  }
-
-}
-
-
-// Ask each updated device what it is running once it is back
-static void ota_verify(const source_t &image) {
-
-  char     nonce[17], md5[33];
-  bool     isFire;
-  bool     waiting = false;
-
-  for (uint8_t i = 0; i < otaDevices; i++) {
-    waiting |= otaDevice[i].restarting;
-  }
-  if (!waiting) {
-    return;
-  }
-  vTaskDelay(pdMS_TO_TICKS(OTA_RESTART_MS));
-
-  uint32_t start = millis();
-  while (waiting && ((millis() - start) < OTA_RETURN_MS)) {
-    waiting = false;
-    for (uint8_t i = 0; i < otaDevices; i++) {
-      otaDevice_t &device = otaDevice[i];
-      if (!device.restarting) {
-        continue;
-      }
-      WiFiClient client;
-      if (ota_greet(client, device.ip, nonce, md5, isFire)) {
-        device.restarting = false;
-        if (image.md5 == md5) {
-          ota_status(device, TFT_GREEN, "updated");
-        }
-        else {
-          ota_status(device, TFT_RED, "back on old firmware");
-        }
-      }
-      client.stop();
-      waiting |= device.restarting;
-    }
-    vTaskDelay(pdMS_TO_TICKS(3000));
-  }
-
-  for (uint8_t i = 0; i < otaDevices; i++) {
-    if (otaDevice[i].restarting) {
-      otaDevice[i].restarting = false;
-      ota_status(otaDevice[i], TFT_RED, "not back after restart");
-    }
-  }
-
-}
-
-
-// One device at a time, so the others keep working
-static void ota_send_all(const source_t &image, const bool send) {
-
-  otaDevices = 0;
-  for (int8_t i = 0; i <= hostInfoPtr; i++) {
-    otaDevice_t &device = otaDevice[otaDevices];
-    snprintf(device.ip,   sizeof(device.ip),   "%s", hostInfo[i].ipStr);
-    snprintf(device.name, sizeof(device.name), "%s", hostInfo[i].hostName);
-    device.restarting = false;
-    ota_status(device, TFT_LIGHTGREY, "waiting");
-    otaDevices++;
-  }
-  for (uint8_t i = 0; i < otaDevices; i++) {
-    ota_one(otaDevice[i], image, send);
-  }
-  ota_verify(image);
-
-}
-
-
-// Give the image to the fire controller, then follow its progress with the stations
-static void ota_stations(const source_t &image) {
-
-  static uint8_t buffer[OTA_CHUNK];
-  char           nonce[17], md5[33];
-  bool           isFire;
-  const char    *ip = NULL;
-
-  snprintf(stationStatus, sizeof(stationStatus), "Looking for the fire controller");
-  for (int8_t i = 0; (i <= hostInfoPtr) && !ip; i++) {
-    WiFiClient client;
-    if (ota_greet(client, hostInfo[i].ipStr, nonce, md5, isFire) && isFire) {
-      ip = hostInfo[i].ipStr;
-    }
-  }
-  WiFiClient client;
-  if (!ip || !ota_greet(client, ip, nonce, md5, isFire) || !isFire) {
-    snprintf(stationStatus, sizeof(stationStatus), "Fire controller not found");
-    return;
-  }
-
-  client.printf("%lu %s %s station\n", (unsigned long)image.size, image.md5.c_str(),
-                brigota::sign(SECRET_OTA_KEY, String(nonce) + image.size + image.md5 + "station").c_str());
-  String reply = brigota::readLine(client);
   if (reply == "GO") {
-    snprintf(stationStatus, sizeof(stationStatus), "Sending to the fire controller");
+    const esp_partition_t *own = esp_ota_get_running_partition();
     for (uint32_t offset = 0; offset < image.size; ) {
       size_t n = min((uint32_t)OTA_CHUNK, image.size - offset);
-      memcpy(buffer, image.data + offset, n);
-      if (client.write(buffer, n) != n) {
+      if (image.data) {
+        memcpy(buffer, image.data + offset, n);
+      }
+      else if (esp_partition_read(own, offset, buffer, n) != ESP_OK) {
         break;
       }
+      if (client.write(buffer, n) != n) {
+        break;                                       // The reply may say why
+      }
       offset += n;
+      snprintf(text, sizeof(text), "Sending %u%%", (unsigned)((uint64_t)offset * 100 / image.size));
+      if (row >= 0) view_row(group, row, TFT_YELLOW, text);
+      else          view_header(group, text);
     }
     reply = brigota::readLine(client);
   }
-  client.stop();
-  if (reply != "OK") {
-    snprintf(stationStatus, sizeof(stationStatus), "%s", reply.length() ? reply.c_str() : "No reply");
-    return;
-  }
 
-  uint32_t start = millis();
-  while ((millis() - start) < STATION_WAIT_MS) {
-    vTaskDelay(pdMS_TO_TICKS(3000));
-    WiFiClient poll;
-    char       tag[8], kind[40];
-    int        at = 0;
-    if (!poll.connect(ip, brigota::PORT, 3000)) {
-      continue;
-    }
-    String line = brigota::readLine(poll);
-    poll.stop();
-    if ((sscanf(line.c_str(), "%7s %16s %32s %39s %n", tag, nonce, md5, kind, &at) >= 4) && at) {
-      snprintf(stationStatus, sizeof(stationStatus), "%s", line.c_str() + at);
-      if (line.substring(at).startsWith("Done") || line.substring(at).startsWith("Stopped") ||
-          line.substring(at).startsWith("Failed")) {
-        return;
-      }
-    }
+  if (reply == "OK") {
+    return true;
   }
+  const char *why = reply.length() ? reply.c_str() : "Send failed";
+  if (row >= 0) view_row(group, row, TFT_RED, why);
+  else          view_header(group, why);
+  return false;
 
 }
 
 
-static void ota_fire(const bool stations) {
+// Wait for a restarted device and report what it came back with
+static void confirm_image(const char *ip, const source_t &image, const otaGroup_t group, const uint8_t row) {
 
-  github_latest(stations ? STATION_ASSET : FIRE_ASSET);
-  if (!release.size) {
-    return;
+  char     nonce[17], md5[33];
+  bool     isFire;
+  uint32_t start = millis();
+
+  view_row(group, row, TFT_YELLOW, "Restarting");
+  vTaskDelay(pdMS_TO_TICKS(OTA_RESTART_MS));
+  while ((millis() - start) < OTA_RETURN_MS) {
+    WiFiClient client;
+    if (ota_greet(client, ip, nonce, md5, isFire)) {
+      if (image.md5 == md5) view_row(group, row, TFT_GREEN, "Updated");
+      else                  view_row(group, row, TFT_RED, "Back on old build");
+      return;
+    }
+    vTaskDelay(pdMS_TO_TICKS(3000));
   }
+  view_row(group, row, TFT_RED, "Not back after restart");
+
+}
+
+
+// ---- Displays -----------------------------------------------------------------------------------
+
+// The other displays seen before, so that one which is off still has its line
+static uint8_t known_displays(char names[][24]) {
+
+  Preferences pref;
+  uint8_t     count = 0;
+  if (pref.begin(NVS_SPACE, true)) {
+    count = pref.getBytes("displays", names, (DISPLAY_ROWS - 1) * 24) / 24;
+    pref.end();
+  }
+  return count;
+
+}
+
+
+static void displays_job(const bool update) {
+
+  char     names[DISPLAY_ROWS - 1][24] = {};
+  char     ips[DISPLAY_ROWS - 1][16]   = {};
+  bool     stale[DISPLAY_ROWS - 1]     = {};
+  uint8_t  count   = known_displays(names);
+  bool     added   = false;
+  bool     pending = false;
+  const source_t own = { brigota::runningImage().size, brigota::runningImage().md5, NULL };
+
+  view_header(OTA_DISPLAYS, "Checking...");
+  view_name(OTA_DISPLAYS, 0, "This display");
+  view_row(OTA_DISPLAYS, 0, TFT_GREEN, "Current");
+  for (uint8_t i = 0; i < count; i++) {
+    view_name(OTA_DISPLAYS, i + 1, names[i]);
+    view_row(OTA_DISPLAYS, i + 1, TFT_DARKGREY, "Checking");
+  }
+
+  for (int8_t h = 0; h <= hostInfoPtr; h++) {
+    WiFiClient client;
+    char       nonce[17], md5[33];
+    bool       isFire;
+    if (!ota_greet(client, hostInfo[h].ipStr, nonce, md5, isFire) || isFire) {
+      continue;
+    }
+    uint8_t i = 0;
+    while ((i < count) && strncmp(names[i], hostInfo[h].hostName, sizeof(names[i]) - 1)) i++;
+    if (i == count) {
+      if (count >= DISPLAY_ROWS - 1) continue;
+      strlcpy(names[count++], hostInfo[h].hostName, sizeof(names[0]));
+      view_name(OTA_DISPLAYS, i + 1, names[i]);
+      added = true;
+    }
+    strlcpy(ips[i], hostInfo[h].ipStr, sizeof(ips[i]));
+    stale[i] = (own.md5 != md5);
+    view_row(OTA_DISPLAYS, i + 1, stale[i] ? TFT_ORANGE : TFT_GREEN, stale[i] ? "Update available" : "Current");
+  }
+
+  for (uint8_t i = 0; i < count; i++) {
+    if (!ips[i][0]) view_row(OTA_DISPLAYS, i + 1, TFT_DARKGREY, "Offline");
+    pending |= stale[i];
+  }
+
+  Preferences pref;
+  if (added && pref.begin(NVS_SPACE, false)) {
+    pref.putBytes("displays", names, count * sizeof(names[0]));
+    pref.end();
+  }
+
+  if (update) {
+    pending = false;
+    view_header(OTA_DISPLAYS, "Updating, one display at a time");
+    for (uint8_t i = 0; i < count; i++) {
+      if (!stale[i]) continue;
+      if (send_image(ips[i], own, "", OTA_DISPLAYS, i + 1)) {
+        confirm_image(ips[i], own, OTA_DISPLAYS, i + 1);
+      }
+    }
+  }
+
+  char text[64];
+  snprintf(text, sizeof(text), "%s build %.8s", update ? "Finished:" : "This", own.md5.c_str());
+  view_header(OTA_DISPLAYS, text);
+  outdated[OTA_DISPLAYS] = pending;
+
+}
+
+
+// ---- Releases -----------------------------------------------------------------------------------
+
+// Download the release into PSRAM and check it. NULL on failure, with releaseStatus set
+static uint8_t *download(const otaGroup_t group, const char *kind, String &md5Out) {
+
+  char text[64];
   if (release.size > IMAGE_MAX) {
     snprintf(releaseStatus, sizeof(releaseStatus), "%s is too big", release.tag);
-    return;
+    return NULL;
   }
   uint8_t *data = (uint8_t *)ps_malloc(release.size);
   if (!data) {
     snprintf(releaseStatus, sizeof(releaseStatus), "Not enough PSRAM");
+    return NULL;
+  }
+  snprintf(text, sizeof(text), "Downloading %s...", release.tag);
+  view_header(group, text);
+
+  const char *problem = github_fetch(data) ? image_check(data, kind) : "Download failed";
+  if (problem) {
+    strlcpy(releaseStatus, problem, sizeof(releaseStatus));
+    free(data);
+    return NULL;
+  }
+  MD5Builder md5;
+  md5.begin();
+  for (uint32_t offset = 0; offset < release.size; offset += 4096) {
+    md5.add(data + offset, min((uint32_t)4096, release.size - offset));
+  }
+  md5.calculate();
+  md5Out = md5.toString();
+  return data;
+
+}
+
+
+// The MD5 that devices report for the latest release. GitHub gives only SHA-256, so
+// each new release is downloaded once and the answer remembered
+static String release_md5(const otaGroup_t group, const char *kind) {
+
+  const bool  fire = (group == OTA_FIRE);
+  const char *id   = release.digest[0] ? release.digest : release.url;
+  Preferences pref;
+  String      md5;
+
+  if (pref.begin(NVS_SPACE, true)) {
+    if (pref.getString(fire ? "fireId" : "stationId", "") == id) {
+      md5 = pref.getString(fire ? "fireMd5" : "stationMd5", "");
+    }
+    pref.end();
+  }
+  if (md5.length()) {
+    return md5;
+  }
+  uint8_t *data = download(group, kind, md5);
+  if (data) {
+    free(data);
+    if (pref.begin(NVS_SPACE, false)) {
+      pref.putString(fire ? "fireId"  : "stationId",  id);
+      pref.putString(fire ? "fireMd5" : "stationMd5", md5);
+      pref.end();
+    }
+  }
+  return md5;
+
+}
+
+
+static void release_header(const otaGroup_t group, const String &md5) {
+
+  char text[64];
+  if (md5.length()) snprintf(text, sizeof(text), "Latest release: %s", release.tag);
+  else              strlcpy(text, releaseStatus, sizeof(text));
+  view_header(group, text);
+
+}
+
+
+// ---- Fire controller ----------------------------------------------------------------------------
+
+static void fire_job(const bool update) {
+
+  char ip[16], md5[33];
+
+  outdated[OTA_FIRE] = false;
+  view_name(OTA_FIRE, 0, "Fire Controller");
+  view_row(OTA_FIRE, 0, TFT_DARKGREY, "Checking");
+  view_header(OTA_FIRE, "Checking...");
+
+  const bool found = find_controller(ip, sizeof(ip), md5, NULL, 0);
+  github_latest(FIRE_ASSET);
+  const String latest = release.size ? release_md5(OTA_FIRE, FIRE_KIND) : String();
+  release_header(OTA_FIRE, latest);
+
+  if (!found) {
+    view_row(OTA_FIRE, 0, TFT_DARKGREY, "Offline");
     return;
   }
-
-  snprintf(releaseStatus, sizeof(releaseStatus), "Downloading %s...", release.tag);
-  const char *problem = github_fetch(data) ? image_check(data, stations ? STATION_KIND : FIRE_KIND)
-                                           : "Download failed";
-  if (problem) {
-    snprintf(releaseStatus, sizeof(releaseStatus), "%s", problem);
+  if (!latest.length()) {
+    view_row(OTA_FIRE, 0, TFT_LIGHTGREY, "Online, release unknown");
+    return;
   }
-  else {
-    MD5Builder md5;
-    md5.begin();
-    for (uint32_t offset = 0; offset < release.size; offset += 4096) {
-      md5.add(data + offset, min((uint32_t)4096, release.size - offset));
-    }
-    md5.calculate();
-    const source_t image = { release.size, md5.toString(), data, true };
-    snprintf(releaseStatus, sizeof(releaseStatus), "%s: release %s",
-             stations ? "Fire stations" : "Fire controller", release.tag);
-    if (stations) {
-      ota_stations(image);
-    }
-    else {
-      ota_send_all(image, true);
-    }
+  const bool stale = (latest != md5);
+  view_row(OTA_FIRE, 0, stale ? TFT_ORANGE : TFT_GREEN, stale ? "Update available" : "Current");
+  outdated[OTA_FIRE] = stale;
+
+  if (!update || !stale) {
+    return;
+  }
+  outdated[OTA_FIRE] = false;
+  source_t image = { release.size, String(), NULL };
+  uint8_t *data  = download(OTA_FIRE, FIRE_KIND, image.md5);
+  release_header(OTA_FIRE, image.md5);
+  if (!data) {
+    return;
+  }
+  image.data = data;
+  if (send_image(ip, image, "", OTA_FIRE, 0)) {
+    confirm_image(ip, image, OTA_FIRE, 0);
   }
   free(data);
 
 }
 
 
+// ---- Fire stations ------------------------------------------------------------------------------
+
+// Show the controller's report: "phase,percent,ending;station,result,version;..."
+// Returns the phase, or -1 if it is not in that form
+static int station_report(char *report, const String &latest, bool &stale, const bool running) {
+
+  static const char *results[] = { "", "Waiting", "Current", "Waiting to send", "Updated", "No updater or offline",
+                                   "Failed", "Refused: in use", "Not back", "Back on old build", "Not restarted" };
+  static const char *phases[]  = { "", "Checking", "Erasing", "Sending", "Verifying", "Restarting", "Restarting" };
+
+  int phase = -1, percent = 0, at = 0;
+  if (sscanf(report, "%d,%d,%n", &phase, &percent, &at) < 2) {
+    return -1;
+  }
+  char *save;
+  char *item   = strchr(report, ';');
+  if (item) *item++ = 0;
+  const char *ending = at ? report + at : "";
+
+  if (running) {
+    char text[64];
+    if (phase == 3)      snprintf(text, sizeof(text), "Sending to stations %d%%", percent);
+    else if (phase > 0)  snprintf(text, sizeof(text), "%s stations", phases[min(phase, 6)]);
+    else                 strlcpy(text, ending, sizeof(text));
+    view_header(OTA_STATIONS, text);
+  }
+
+  stale = false;
+  uint8_t row = 0;
+  for (item = item ? strtok_r(item, ";", &save) : NULL; item && (row < OTA_ROWS); item = strtok_r(NULL, ";", &save)) {
+    unsigned a, result;
+    char     version[9] = "";
+    if ((sscanf(item, "%u,%u,%8s", &a, &result, version) != 3) || (a >= STATION_COUNT) || (result > 10)) {
+      continue;
+    }
+    const bool known   = strcmp(version, "-") != 0;
+    const bool differs = known && latest.length() && !latest.startsWith(version);
+    stale |= differs;
+    view_name(OTA_STATIONS, row, STATION_SHORT_NAMES[a]);
+    if (running && result) {
+      const bool bad = (result >= 5);
+      view_row(OTA_STATIONS, row, bad ? TFT_RED : ((result == 2) || (result == 4)) ? TFT_GREEN : TFT_YELLOW,
+               results[result]);
+    }
+    else if (!known) {
+      view_row(OTA_STATIONS, row, TFT_DARKGREY, "No updater or offline");
+    }
+    else if (!latest.length()) {
+      view_row(OTA_STATIONS, row, TFT_LIGHTGREY, "Online, release unknown");
+    }
+    else {
+      view_row(OTA_STATIONS, row, differs ? TFT_ORANGE : TFT_GREEN, differs ? "Update available" : "Current");
+    }
+    row++;
+  }
+  return phase;
+
+}
+
+
+static void stations_job(const bool update) {
+
+  char ip[16], md5[33];
+  static char report[500];
+  bool stale = false;
+
+  outdated[OTA_STATIONS] = false;
+  view_header(OTA_STATIONS, "Checking...");
+
+  const bool found = find_controller(ip, sizeof(ip), md5, report, sizeof(report));
+  github_latest(STATION_ASSET);
+  const String latest = release.size ? release_md5(OTA_STATIONS, STATION_KIND) : String();
+  release_header(OTA_STATIONS, latest);
+
+  if (!found) {
+    view_header(OTA_STATIONS, "Fire controller not found");
+    return;
+  }
+  if (station_report(report, latest, stale, false) < 0) {
+    view_header(OTA_STATIONS, "Update the fire controller first");
+    return;
+  }
+  outdated[OTA_STATIONS] = stale;
+
+  if (!update || !stale) {
+    return;
+  }
+  outdated[OTA_STATIONS] = false;
+  source_t image = { release.size, String(), NULL };
+  uint8_t *data  = download(OTA_STATIONS, STATION_KIND, image.md5);
+  if (!data) {
+    view_header(OTA_STATIONS, releaseStatus);
+    return;
+  }
+  image.data = data;
+  view_header(OTA_STATIONS, "Sending to the fire controller");
+  const bool sent = send_image(ip, image, "station", OTA_STATIONS, -1);
+  free(data);
+  if (!sent) {
+    return;
+  }
+
+  uint32_t start = millis();
+  while ((millis() - start) < STATION_WAIT_MS) {
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    char now[16];
+    if (find_controller(now, sizeof(now), md5, report, sizeof(report)) &&
+        (station_report(report, image.md5, stale, true) == 0)) {
+      outdated[OTA_STATIONS] = stale;
+      return;
+    }
+  }
+  view_header(OTA_STATIONS, "Gave up waiting for the fire controller");
+
+}
+
+
+// ---- Jobs ---------------------------------------------------------------------------------------
+
 static void ota_master_task(void *parameter) {
 
-  if ((otaJob == JOB_FIRE) || (otaJob == JOB_STATIONS)) {
-    ota_fire(otaJob == JOB_STATIONS);
-  }
-  else {
-    const source_t own = { brigota::runningImage().size, brigota::runningImage().md5, NULL, false };
-    ota_send_all(own, otaJob == JOB_SLAVES);
-    if (otaJob == JOB_CHECK) {
-      github_latest(FIRE_ASSET);
-    }
+  switch (jobGroup) {
+    case OTA_DISPLAYS: displays_job(jobUpdate); break;
+    case OTA_FIRE:     fire_job(jobUpdate);     break;
+    default:           stations_job(jobUpdate); break;
   }
   otaBusy = false;
   vTaskDelete(NULL);
@@ -534,87 +758,22 @@ static void ota_master_task(void *parameter) {
 }
 
 
-static void ota_start(const otaJob_t job) {
+static bool ota_start(const otaGroup_t group, const bool update) {
 
-  if (otaBusy) {
-    return;
+  if (otaBusy || (clockMode != CLOCK_MASTER)) {
+    return false;
   }
-  otaBusy = true;
-  otaJob  = job;
-  if (job != JOB_STATIONS) {
-    stationStatus[0] = 0;
-  }
+  otaBusy   = true;
+  jobGroup  = group;
+  jobUpdate = update;
   if (xTaskCreatePinnedToCore(ota_master_task, "OtaPush", 12288, NULL, 1, NULL, 1) != pdPASS) {
     otaBusy = false;
+    return false;
   }
+  return true;
 
 }
 
 
-static bool ota_is_armed(void) {
-  return armed && ((millis() - armedMillis) < OTA_CONFIRM_MS);
-}
-
-
-static void ota_press(const otaJob_t job) {
-
-  if (ota_is_armed() && (armedJob == job)) {
-    armed = false;
-    ota_start(job);
-  }
-  else {
-    armed       = true;
-    armedJob    = job;
-    armedMillis = millis();
-  }
-
-}
-
-
-void ota_check_request(void) {
-  armed = false;
-  ota_start(JOB_CHECK);
-}
-
-
-void ota_push_request(void) { ota_press(JOB_SLAVES); }
-void ota_fire_request(void) { ota_press(JOB_FIRE); }
-void ota_station_request(void) { ota_press(JOB_STATIONS); }
-
-
-void ota_report(void) {
-
-  if (brigota::receiving()) {
-    report_line(TFT_YELLOW, "Receiving new firmware...");
-    report_line(TFT_WHITE,  "%u%%", brigota::percent());
-    report_line(TFT_WHITE,  "Do not switch off. The display restarts itself.");
-    return;
-  }
-
-  const brigota::image_t &own = brigota::runningImage();
-  report_line(TFT_WHITE, "This firmware: %lu KB  %.8s", (unsigned long)(own.size / 1024), own.md5.c_str());
-  if (clockMode != CLOCK_MASTER) {
-    return;
-  }
-  report_line(TFT_LIGHTGREY, "%s", releaseStatus);
-  if (ota_is_armed()) {
-    report_line(TFT_ORANGE, (armedJob == JOB_FIRE)     ? "Press Fire again to update the fire controller"
-                          : (armedJob == JOB_STATIONS) ? "Press Stations again to update the stations"
-                                                       : "Press Slaves again to update the slaves");
-  }
-  if (stationStatus[0]) {                    // In place of the device list, to fit the page
-    for (const char *line = stationStatus; line; ) {
-      const char *end = strchr(line, ';');
-      report_line(TFT_WHITE, "%.*s", (int)(end ? end - line : strlen(line)), line);
-      line = end ? end + 1 : NULL;
-    }
-    return;
-  }
-  if (!otaDevices) {
-    report_line(TFT_LIGHTGREY, "No devices have reported in yet");
-  }
-  for (uint8_t i = 0; i < otaDevices; i++) {
-    report_line(otaDevice[i].colour, "%.16s %s: %s", otaDevice[i].name, otaDevice[i].ip, otaDevice[i].status);
-  }
-
-}
+bool ota_check_request(const otaGroup_t group)  { return ota_start(group, false); }
+void ota_update_request(const otaGroup_t group) { ota_start(group, true); }

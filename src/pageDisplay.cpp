@@ -18,6 +18,7 @@
 #include "pageWifiSap.h"
 #include "pageWifiSta.h"
 #include "pageReport.h"
+#include "pageConfigFirmware.h"
 #include "pageLog.h"
 #include "pageWifiSelect.h"
 #include "pageWifiPassword.h"
@@ -203,8 +204,8 @@ void display_page_task(void * parameter) {
         display_page_config(newPage);
         break;
 
-      case DISPLAY_PAGE_UPDATE:
-        display_page_update(newPage);
+      case DISPLAY_PAGE_CONFIG_FIRMWARE:
+        display_page_config_firmware(newPage);
         break;
 
       case DISPLAY_PAGE_GOOGLE:

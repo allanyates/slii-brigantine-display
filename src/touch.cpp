@@ -3,6 +3,7 @@
 // ####################################################################################################
 
 #include "pageReport.h"
+#include "pageConfigFirmware.h"
 #include <Arduino.h>
 #include <Wire.h>
 #include "touch.h"
@@ -245,7 +246,7 @@ void tsc_process(const int16_t xS, const int16_t yS) {
 
   // Do not time out while a Wi-Fi or log page is in use
   if (((displayPage == DISPLAY_PAGE_WIFI_SELECT) || (displayPage == DISPLAY_PAGE_WIFI_PASSWORD) || (displayPage == DISPLAY_PAGE_LOG) ||
-       (displayPage == DISPLAY_PAGE_GOOGLE) || (displayPage == DISPLAY_PAGE_VICTRON) || (displayPage == DISPLAY_PAGE_UPDATE)) &&
+       (displayPage == DISPLAY_PAGE_GOOGLE) || (displayPage == DISPLAY_PAGE_VICTRON) || (displayPage == DISPLAY_PAGE_CONFIG_FIRMWARE)) &&
       xTimerIsTimerActive(displayPageTimeoutTimer)) {
     xTimerReset(displayPageTimeoutTimer, 0);
   }
@@ -282,7 +283,9 @@ void tsc_process(const int16_t xS, const int16_t yS) {
     case DISPLAY_PAGE_LOG:
       touch_page_log(xS,yS);
       break;
-    case DISPLAY_PAGE_UPDATE:
+    case DISPLAY_PAGE_CONFIG_FIRMWARE:
+      touch_page_config_firmware(xS,yS);
+      break;
     case DISPLAY_PAGE_GOOGLE:
     case DISPLAY_PAGE_VICTRON:
       touch_page_report(xS,yS);
